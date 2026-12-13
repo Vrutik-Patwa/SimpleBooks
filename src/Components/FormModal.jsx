@@ -1,15 +1,15 @@
 import { useFormik } from "formik";
 import Modal, { ErrorText, FormActions, inputClass } from "./Modal";
 
-// fields: [{ name, label, type, wide, initial }]
-const FormModal = ({ title, fields, schema, onSave, onClose }) => {
+// fields: [{ name, label, type, wide, initial }]. Pass "record" to edit an existing entry.
+const FormModal = ({ title, fields, schema, record, onSave, onClose }) => {
   const formik = useFormik({
     initialValues: Object.fromEntries(
-      fields.map((f) => [f.name, f.initial ?? ""]),
+      fields.map((f) => [f.name, record?.[f.name] ?? f.initial ?? ""]),
     ),
     validationSchema: schema,
     onSubmit: (values) => {
-      onSave(values);
+      onSave({ ...values, id: record?.id });
       onClose();
     },
   });

@@ -1,5 +1,5 @@
 import FormModal from "./FormModal";
-import { customerSchema } from "../../schemas/forms";
+import { customerSchema } from "../schemas/Forms";
 
 const fields = [
   { name: "name", label: "Customer name" },

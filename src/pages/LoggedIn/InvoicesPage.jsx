@@ -1,44 +1,12 @@
 import { useState } from "react";
-import AddInvoiceModal from "./AddInvoiceModal";
+import InvoiceFormModal from "../../Components/InvoiceFormModal";
+import ConfirmModal from "../../Components/ConfirmModal";
+import RowActions from "../../Components/RowActions";
+import { statusOf, useData } from "../../context/dataContext";
+import InvoiceViewModal from "../../Components/InvoiceViewModal";
 import AppLayout, { muted } from "./AppLayout";
 import DataTable, { Badge } from "./DataTable";
 import { formatCurrency } from "../../utilities/formatCurrency";
-
-// Sample data: replace with your API
-const sampleInvoices = [
-  {
-    id: "INV-1043",
-    customer: "Mehta Stores",
-    date: "2026-12-10",
-    due: "2026-12-24",
-    amount: 8500,
-    status: "Pending",
-  },
-  {
-    id: "INV-1042",
-    customer: "Sharma Traders",
-    date: "2026-12-08",
-    due: "2026-12-22",
-    amount: 12000,
-    status: "Paid",
-  },
-  {
-    id: "INV-1041",
-    customer: "Rao Electricals",
-    date: "2026-11-20",
-    due: "2026-12-04",
-    amount: 3200,
-    status: "Overdue",
-  },
-  {
-    id: "INV-1040",
-    customer: "Gupta & Sons",
-    date: "2026-11-15",
-    due: "2026-11-29",
-    amount: 6400,
-    status: "Paid",
-  },
-];
 
 const tone = { Paid: "good", Pending: "warn", Overdue: "bad" };
 const filters = ["All", "Paid", "Pending", "Overdue"];
@@ -65,30 +33,34 @@ const columns = [
   {
     label: "Status",
     right: true,
-    render: (i) => <Badge tone={tone[i.status]}>{i.status}</Badge>,
+    render: (i) => <Badge tone={tone[statusOf(i)]}>{statusOf(i)}</Badge>,
   },
 ];
 
 const InvoicesPage = () => {
   const [filter, setFilter] = useState("All");
   const [sortBy, setSortBy] = useState("date");
-  const [invoices, setInvoices] = useState(sampleInvoices);
+  const { invoices, removeInvoice, setPaid } = useData();
+  const [openId, setOpenId] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const openInvoice = invoices.find((i) => i.id === openId);
 
-  const addInvoice = ({ customer, due, amount }) =>
-    setInvoices((list) => [
-      {
-        id: `INV-${1040 + list.length}`,
-        customer,
-        due,
-        amount,
-        date: new Date().toLocaleDateString("en-CA"),
-        status: "Pending",
-      },
-      ...list,
-    ]);
+  const viewColumn = {
+    label: "",
+    right: true,
+    render: (i) => (
+      <RowActions
+        label={i.id}
+        onView={() => setOpenId(i.id)}
+        onEdit={() => setEditing(i)}
+        onDelete={() => setDeleting(i)}
+      />
+    ),
+  };
 
   const rows = invoices
-    .filter((i) => filter === "All" || i.status === filter)
+    .filter((i) => filter === "All" || statusOf(i) === filter)
     .sort((a, b) =>
       sortBy === "amount" ? b.amount - a.amount : b.date.localeCompare(a.date),
     );
@@ -98,14 +70,14 @@ const InvoicesPage = () => {
       title="Invoices"
       subtitle="Create invoices and follow up on payments"
       action="New invoice"
-      modal={(close) => <AddInvoiceModal onClose={close} onSave={addInvoice} />}
+      modal={(close) => <InvoiceFormModal onClose={close} />}
       stats={[
         ["Total billed", total(invoices)],
         [
           "Awaiting payment",
-          total(invoices.filter((i) => i.status === "Pending")),
+          total(invoices.filter((i) => statusOf(i) === "Pending")),
         ],
-        ["Overdue", total(invoices.filter((i) => i.status === "Overdue"))],
+        ["Overdue", total(invoices.filter((i) => statusOf(i) === "Overdue"))],
       ]}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -135,11 +107,30 @@ const InvoicesPage = () => {
         </select>
       </div>
       <DataTable
-        columns={columns}
+        columns={[...columns, viewColumn]}
         rows={rows}
         searchKeys={["id", "customer"]}
         placeholder="Search invoices"
+        emptyText="No invoices to show"
       />
+      {openInvoice && (
+        <InvoiceViewModal
+          invoice={openInvoice}
+          onClose={() => setOpenId(null)}
+          onMarkPaid={(id) => setPaid(id, true)}
+        />
+      )}
+      {editing && (
+        <InvoiceFormModal invoice={editing} onClose={() => setEditing(null)} />
+      )}
+      {deleting && (
+        <ConfirmModal
+          title="Delete invoice?"
+          message={`${deleting.id} for ${deleting.customer} will be removed and its items go back into stock.`}
+          onConfirm={() => removeInvoice(deleting.id)}
+          onClose={() => setDeleting(null)}
+        />
+      )}
     </AppLayout>
   );
 };

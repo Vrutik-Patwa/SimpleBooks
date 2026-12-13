@@ -10,6 +10,8 @@ import SideBar from "../../Components/SideBar";
 import User from "../../UI/User";
 import { useTheme } from "../../context/themeContext";
 import { muted, panel } from "./AppLayout";
+import { statusOf, useData } from "../../context/dataContext";
+import { formatCurrency } from "../../utilities/formatCurrency";
 
 const userName = "there"; // replace with the logged-in user's name
 
@@ -40,34 +42,6 @@ const actions = [
   },
 ];
 
-// Sample data: replace with your API
-const tasks = [
-  {
-    id: 1,
-    text: "Follow up with Rao Electricals",
-    detail: "₹3,200 is overdue",
-    to: "/invoicing",
-  },
-  { id: 2, text: "Reorder staplers", detail: "Out of stock", to: "/inventory" },
-  {
-    id: 3,
-    text: "Reorder printer ink",
-    detail: "Only 3 left",
-    to: "/inventory",
-  },
-  {
-    id: 4,
-    text: "Pay Apex Paper Co.",
-    detail: "You owe ₹12,500",
-    to: "/suppliers",
-  },
-];
-const activity = [
-  ["Invoice INV-1043 created for Mehta Stores", "10 Dec"],
-  ["Sharma Traders paid ₹12,000", "9 Dec"],
-  ["Notebook stock updated to 140", "7 Dec"],
-];
-
 const greeting = () => {
   const hour = new Date().getHours();
   if (hour < 12) return "Good morning";
@@ -78,8 +52,48 @@ const greeting = () => {
 const HomePage = () => {
   const { theme } = useTheme();
   const [done, setDone] = useState([]);
+  const { invoices, products, suppliers } = useData();
 
-  const left = tasks.length - done.length;
+  // Built from your data
+  const tasks = [
+    ...invoices
+      .filter((i) => statusOf(i) === "Overdue")
+      .map((i) => ({
+        id: i.id,
+        text: `Follow up with ${i.customer}`,
+        detail: `${formatCurrency(i.amount)} is overdue`,
+        to: "/invoicing",
+      })),
+    ...products
+      .filter((p) => p.stock <= p.min)
+      .map((p) => ({
+        id: p.id,
+        text: `Reorder ${p.name}`,
+        detail: p.stock > 0 ? `Only ${p.stock} left` : "Out of stock",
+        to: "/inventory",
+      })),
+    ...suppliers
+      .filter((s) => s.payable > 0)
+      .map((s) => ({
+        id: s.id,
+        text: `Pay ${s.name}`,
+        detail: `You owe ${formatCurrency(s.payable)}`,
+        to: "/suppliers",
+      })),
+  ];
+  const activity = [...invoices]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 3)
+    .map((i) => [
+      `Invoice ${i.id} for ${i.customer}, ${formatCurrency(i.amount)}`,
+      new Date(i.date).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+      }),
+    ]);
+
+  const doneCount = tasks.filter((t) => done.includes(t.id)).length;
+  const left = tasks.length - doneCount;
   const toggle = (id) =>
     setDone((list) =>
       list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
@@ -94,7 +108,7 @@ const HomePage = () => {
     <main className={`${theme} h-screen w-full flex relative`}>
       <SideBar />
       <div className="flex-1 min-w-0 overflow-y-auto bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-        <div className="mx-auto max-w-5xl px-6 py-8 space-y-8">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-16 md:pt-8 pb-8 space-y-8">
           <header className="flex items-start justify-between gap-4">
             <div>
               <p className={`text-sm ${muted}`}>{today}</p>
@@ -134,13 +148,15 @@ const HomePage = () => {
               <div className="flex items-center justify-between">
                 <h2 className="font-semibold">To do today</h2>
                 <span className={`text-sm ${muted}`}>
-                  {done.length} of {tasks.length} done
+                  {doneCount} of {tasks.length} done
                 </span>
               </div>
               <div className="my-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                 <div
                   className="h-full bg-emerald-500 transition-all duration-500"
-                  style={{ width: `${(done.length / tasks.length) * 100}%` }}
+                  style={{
+                    width: `${tasks.length ? (doneCount / tasks.length) * 100 : 0}%`,
+                  }}
                 />
               </div>
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import AddCustomerModal from "../pages/LoggedIn/AddCustomerModal";
+import AddCustomerModal from "../Components/AddCustomerModal";
 import { FiPlus, FiSearch } from "react-icons/fi";
 import User from "../UI/User";
 import { formatCurrency } from "../utilities/formatCurrency";

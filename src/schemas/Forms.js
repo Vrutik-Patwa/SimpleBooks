@@ -47,15 +47,8 @@ export const productSchema = yup.object({
 });
 
 export const invoiceSchema = yup.object({
-  customer: name("Customer name"),
-  due: yup
-    .date()
-    .typeError("Pick a due date")
-    .min(
-      new Date(new Date().setHours(0, 0, 0, 0)),
-      "Due date cannot be in the past",
-    )
-    .required("Pick a due date"),
+  customerId: yup.string().required("Select a customer"),
+  due: yup.date().typeError("Pick a due date").required("Pick a due date"),
   items: yup.array().of(
     yup.object({
       productId: yup.string().required("Select a product"),

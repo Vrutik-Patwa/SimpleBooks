@@ -5,7 +5,7 @@ import User from "../../UI/User";
 import { useTheme } from "../../context/themeContext";
 import { formatCurrency } from "../../utilities/formatCurrency";
 import { muted, panel } from "./AppLayout";
-import { products } from "./InventoryPage";
+import { statusOf, useData } from "../../context/dataContext";
 
 // Sample data: replace with your API
 const months = [
@@ -16,29 +16,13 @@ const months = [
   { month: "Nov", sales: 196000, expenses: 88000 },
   { month: "Dec", sales: 240000, expenses: 91200 },
 ];
-const unpaid = [
-  {
-    id: "INV-1041",
-    customer: "Rao Electricals",
-    amount: 3200,
-    note: "9 days overdue",
-    late: true,
-  },
-  {
-    id: "INV-1043",
-    customer: "Mehta Stores",
-    amount: 8500,
-    note: "Due 24 Dec",
-  },
-  { id: "INV-1044", customer: "John Doe", amount: 2200, note: "Due 28 Dec" },
-];
-
 const DashboardPage = () => {
   const { theme } = useTheme();
   const [range, setRange] = useState(6);
   const [selected, setSelected] = useState("Dec");
-  const [paid, setPaid] = useState([]);
-  const [added, setAdded] = useState({});
+  const { products, invoices, save, setPaid } = useData();
+  // Keeps invoices you just marked paid on screen, so you can undo
+  const [justPaid, setJustPaid] = useState([]);
 
   const shown = months.slice(-range);
   const active =
@@ -46,25 +30,23 @@ const DashboardPage = () => {
   const max = Math.max(...shown.map((m) => m.sales));
   const profit = active.sales - active.expenses;
 
-  const total = unpaid.reduce((sum, i) => sum + i.amount, 0);
-  const collected = unpaid
-    .filter((i) => paid.includes(i.id))
+  const list = invoices.filter((i) => !i.paid || justPaid.includes(i.id));
+  const total = list.reduce((sum, i) => sum + i.amount, 0);
+  const collected = list
+    .filter((i) => i.paid)
     .reduce((sum, i) => sum + i.amount, 0);
-  const togglePaid = (id) =>
-    setPaid((list) =>
-      list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
+  const togglePaid = (invoice) => {
+    setJustPaid((ids) =>
+      ids.includes(invoice.id) ? ids : [...ids, invoice.id],
     );
-
-  const shelf = products.map((p) => ({
-    ...p,
-    stock: p.stock + (added[p.id] ?? 0),
-  }));
+    setPaid(invoice.id, !invoice.paid);
+  };
 
   return (
     <main className={`${theme} h-screen w-full flex relative`}>
       <SideBar />
       <div className="flex-1 min-w-0 overflow-y-auto bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-        <div className="mx-auto max-w-6xl px-6 py-8 space-y-6">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-16 md:pt-8 pb-8 space-y-6">
           <header className="flex flex-wrap items-center justify-between gap-4">
             <h1 className="text-2xl font-bold font-spaceGrotesk">Dashboard</h1>
             <div className="flex items-center gap-4">
@@ -113,7 +95,7 @@ const DashboardPage = () => {
             <div className="lg:col-span-3 flex flex-col gap-4">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs text-indigo-200">
-                  Bar height is sales.{" "}
+                  Sample history. Bar height is sales.{" "}
                   <span className="text-emerald-300">Green is profit.</span>
                 </p>
                 <div className="flex rounded-lg bg-white/10 p-1 text-xs">
@@ -176,12 +158,13 @@ const DashboardPage = () => {
               <div className="my-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                 <div
                   className="h-full bg-emerald-500 transition-all duration-500"
-                  style={{ width: `${(collected / total) * 100}%` }}
+                  style={{ width: `${total ? (collected / total) * 100 : 0}%` }}
                 />
               </div>
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                {unpaid.map((i) => {
-                  const done = paid.includes(i.id);
+                {list.map((i) => {
+                  const done = i.paid;
+                  const late = statusOf(i) === "Overdue";
                   return (
                     <li
                       key={i.id}
@@ -194,16 +177,18 @@ const DashboardPage = () => {
                           {i.customer}
                         </p>
                         <p
-                          className={`text-xs ${i.late && !done ? "text-rose-600 dark:text-rose-400" : muted}`}
+                          className={`text-xs ${late ? "text-rose-600 dark:text-rose-400" : muted}`}
                         >
-                          {done ? "Paid" : i.note}
+                          {done
+                            ? "Paid"
+                            : `${late ? "Overdue since" : "Due"} ${new Date(i.due).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`}
                         </p>
                       </div>
                       <div className="flex items-center gap-3 tabular-nums">
                         {formatCurrency(i.amount)}
                         <button
                           type="button"
-                          onClick={() => togglePaid(i.id)}
+                          onClick={() => togglePaid(i)}
                           className="w-24 rounded-lg border border-slate-200 py-1.5 text-xs font-medium hover:border-emerald-500 dark:border-slate-700"
                         >
                           {done ? "Undo" : "Mark paid"}
@@ -213,6 +198,9 @@ const DashboardPage = () => {
                   );
                 })}
               </ul>
+              {list.length === 0 && (
+                <p className={`text-sm ${muted}`}>Nothing to collect</p>
+              )}
             </section>
 
             <section className={`${panel} p-6`}>
@@ -226,7 +214,7 @@ const DashboardPage = () => {
                 </Link>
               </div>
               <ul className="mt-3 space-y-4">
-                {shelf.map((p) => {
+                {products.map((p) => {
                   const low = p.stock <= p.min;
                   return (
                     <li key={p.id} className="text-sm">
@@ -242,10 +230,10 @@ const DashboardPage = () => {
                             type="button"
                             aria-label={`Add 10 ${p.name}`}
                             onClick={() =>
-                              setAdded((a) => ({
-                                ...a,
-                                [p.id]: (a[p.id] ?? 0) + 10,
-                              }))
+                              save("products", {
+                                id: p.id,
+                                stock: p.stock + 10,
+                              })
                             }
                             className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-medium hover:border-indigo-500 dark:border-slate-700"
                           >

@@ -1,76 +1,116 @@
 import { useState } from "react";
-import AddProductModal from "./AddProductModal";
 import AppLayout from "./AppLayout";
 import DataTable, { Badge } from "./DataTable";
+import FormModal from "../../Components/FormModal";
+import ConfirmModal from "../../Components/ConfirmModal";
+import RowActions from "../../Components/RowActions";
+import { useData } from "../../context/dataContext";
+import { productSchema } from "../../schemas/Forms";
 import { formatCurrency } from "../../utilities/formatCurrency";
 
-// Sample data: replace with your API
-export const products = [
-  {
-    id: 1,
-    name: "A4 Paper Ream",
-    sku: "PAP-A4",
-    stock: 84,
-    min: 20,
-    price: 320,
-  },
-  { id: 2, name: "Printer Ink", sku: "INK-BK", stock: 3, min: 10, price: 650 },
-  { id: 3, name: "Stapler", sku: "STP-01", stock: 0, min: 5, price: 120 },
-  { id: 4, name: "Notebook", sku: "NTB-200", stock: 140, min: 30, price: 60 },
+const fields = [
+  { name: "name", label: "Product name" },
+  { name: "sku", label: "SKU" },
+  { name: "price", label: "Price (₹)", type: "number" },
+  { name: "stock", label: "Quantity in stock", type: "number" },
+  { name: "min", label: "Low stock alert at", type: "number", initial: 5 },
 ];
 
 const status = (p) => {
-  if (p.stock === 0) return <Badge tone="bad">Out of stock</Badge>;
+  if (p.stock <= 0) return <Badge tone="bad">Out of stock</Badge>;
   if (p.stock <= p.min) return <Badge tone="warn">Low</Badge>;
   return <Badge tone="good">In stock</Badge>;
 };
 
-const columns = [
-  {
-    label: "Product",
-    render: (p) => <span className="font-medium">{p.name}</span>,
-  },
-  { label: "SKU", render: (p) => p.sku },
-  { label: "Price", right: true, render: (p) => formatCurrency(p.price) },
-  { label: "Quantity", right: true, render: (p) => p.stock },
-  { label: "Status", right: true, render: status },
-];
-
 const InventoryPage = () => {
-  const [items, setItems] = useState(products);
-  const addProduct = (values) =>
-    setItems((list) => [
-      ...list,
-      {
-        ...values,
-        id: Date.now(),
-        price: Number(values.price),
-        stock: Number(values.stock),
-        min: Number(values.min),
-      },
-    ]);
+  const { products, save, remove } = useData();
+  const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+
+  const saveProduct = (values) =>
+    save("products", {
+      ...values,
+      price: Number(values.price),
+      stock: Number(values.stock),
+      min: Number(values.min),
+    });
+
+  const columns = [
+    {
+      label: "Product",
+      render: (p) => <span className="font-medium">{p.name}</span>,
+    },
+    { label: "SKU", render: (p) => p.sku },
+    { label: "Price", right: true, render: (p) => formatCurrency(p.price) },
+    { label: "Quantity", right: true, render: (p) => p.stock },
+    { label: "Status", right: true, render: status },
+    {
+      label: "",
+      right: true,
+      render: (p) => (
+        <RowActions
+          label={p.name}
+          onEdit={() => setEditing(p)}
+          onDelete={() => setDeleting(p)}
+        />
+      ),
+    },
+  ];
 
   return (
     <AppLayout
       title="Inventory"
       subtitle="Stock levels for all your products"
       action="Add product"
-      modal={(close) => <AddProductModal onClose={close} onSave={addProduct} />}
+      modal={(close) => (
+        <FormModal
+          title="Add product"
+          fields={fields}
+          schema={productSchema}
+          onSave={saveProduct}
+          onClose={close}
+        />
+      )}
       stats={[
-        ["Products", items.length],
-        ["Low or out of stock", items.filter((p) => p.stock <= p.min).length],
+        ["Products", products.length],
+        [
+          "Low or out of stock",
+          products.filter((p) => p.stock <= p.min).length,
+        ],
         [
           "Stock value",
-          formatCurrency(items.reduce((sum, p) => sum + p.stock * p.price, 0)),
+          formatCurrency(
+            products.reduce((sum, p) => sum + p.stock * p.price, 0),
+          ),
         ],
       ]}
     >
       <DataTable
         columns={columns}
-        rows={items}
+        rows={products}
         searchKeys={["name", "sku"]}
         placeholder="Search products"
+        emptyText="No products yet. Add your first one."
       />
+
+      {editing && (
+        <FormModal
+          title="Edit product"
+          fields={fields}
+          schema={productSchema}
+          record={editing}
+          onSave={saveProduct}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {deleting && (
+        <ConfirmModal
+          title="Delete product?"
+          message={`${deleting.name} will be removed. Old invoices still show it.`}
+          onConfirm={() => remove("products", deleting.id)}
+          onClose={() => setDeleting(null)}
+        />
+      )}
     </AppLayout>
   );
 };

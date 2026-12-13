@@ -1,8 +1,8 @@
 import { useFormik } from "formik";
 import Modal, { ErrorText, FormActions, inputClass } from "./Modal";
-import { products } from "./InventoryPage";
-import { invoiceSchema } from "../../schemas/forms";
-import { formatCurrency } from "../../utilities/formatCurrency";
+import { products } from "../pages/LoggedIn/InventoryPage";
+import { invoiceSchema } from "../schemas/Forms";
+import { formatCurrency } from "../utilities/formatCurrency";
 
 let nextKey = 0;
 const emptyItem = () => ({ key: nextKey++, productId: "", qty: 1 });

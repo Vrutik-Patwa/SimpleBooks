@@ -16,11 +16,21 @@ export const Badge = ({ tone, children }) => (
 );
 
 // columns: [{ label, render(row), right }]
-const DataTable = ({ columns, rows, searchKeys, placeholder }) => {
+const DataTable = ({
+  columns,
+  rows,
+  searchKeys,
+  placeholder,
+  emptyText = "Nothing here yet",
+}) => {
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
   const visible = rows.filter((row) =>
-    searchKeys.some((key) => row[key].toLowerCase().includes(query)),
+    searchKeys.some((key) =>
+      String(row[key] ?? "")
+        .toLowerCase()
+        .includes(query),
+    ),
   );
 
   return (
@@ -67,7 +77,9 @@ const DataTable = ({ columns, rows, searchKeys, placeholder }) => {
           </tbody>
         </table>
         {visible.length === 0 && (
-          <p className={`p-8 text-center ${muted}`}>Nothing found</p>
+          <p className={`p-8 text-center ${muted}`}>
+            {rows.length === 0 ? emptyText : "No matches for your search"}
+          </p>
         )}
       </div>
     </section>

@@ -1,60 +1,58 @@
 import { useState } from "react";
-import AddSupplierModal from "./AddSupplierModal";
 import AppLayout from "./AppLayout";
 import DataTable, { Badge } from "./DataTable";
+import FormModal from "../../Components/FormModal";
+import ConfirmModal from "../../Components/ConfirmModal";
+import RowActions from "../../Components/RowActions";
+import { useData } from "../../context/dataContext";
+import { supplierSchema } from "../../schemas/Forms";
 import { formatCurrency } from "../../utilities/formatCurrency";
 
-// Sample data: replace with your API
-const sampleSuppliers = [
-  {
-    id: 1,
-    name: "Apex Paper Co.",
-    contact: "Suresh Nair",
-    phone: "+91 90000 00011",
-    payable: 12500,
-  },
-  {
-    id: 2,
-    name: "Bright Inks",
-    contact: "Neha Jain",
-    phone: "+91 90000 00012",
-    payable: 0,
-  },
-  {
-    id: 3,
-    name: "City Stationers",
-    contact: "Imran Khan",
-    phone: "+91 90000 00013",
-    payable: 4800,
-  },
-];
-
-const columns = [
-  {
-    label: "Supplier",
-    render: (s) => <span className="font-medium">{s.name}</span>,
-  },
-  { label: "Contact person", render: (s) => s.contact },
-  { label: "Phone", render: (s) => s.phone },
-  {
-    label: "You owe",
-    right: true,
-    render: (s) =>
-      s.payable ? (
-        <Badge tone="warn">{formatCurrency(s.payable)}</Badge>
-      ) : (
-        <Badge tone="good">Settled</Badge>
-      ),
-  },
+const fields = [
+  { name: "name", label: "Supplier name" },
+  { name: "contact", label: "Contact person" },
+  { name: "phone", label: "Phone", type: "tel" },
+  { name: "email", label: "Email", type: "email" },
+  { name: "payable", label: "Amount you owe (₹)", type: "number", initial: 0 },
 ];
 
 const SuppliersPage = () => {
-  const [suppliers, setSuppliers] = useState(sampleSuppliers);
-  const addSupplier = (values) =>
-    setSuppliers((list) => [
-      ...list,
-      { ...values, id: Date.now(), payable: Number(values.payable) },
-    ]);
+  const { suppliers, save, remove } = useData();
+  const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+
+  const saveSupplier = (values) =>
+    save("suppliers", { ...values, payable: Number(values.payable) });
+
+  const columns = [
+    {
+      label: "Supplier",
+      render: (s) => <span className="font-medium">{s.name}</span>,
+    },
+    { label: "Contact person", render: (s) => s.contact },
+    { label: "Phone", render: (s) => s.phone },
+    {
+      label: "You owe",
+      right: true,
+      render: (s) =>
+        s.payable > 0 ? (
+          <Badge tone="warn">{formatCurrency(s.payable)}</Badge>
+        ) : (
+          <Badge tone="good">Settled</Badge>
+        ),
+    },
+    {
+      label: "",
+      right: true,
+      render: (s) => (
+        <RowActions
+          label={s.name}
+          onEdit={() => setEditing(s)}
+          onDelete={() => setDeleting(s)}
+        />
+      ),
+    },
+  ];
 
   return (
     <AppLayout
@@ -62,7 +60,13 @@ const SuppliersPage = () => {
       subtitle="Who you buy from and what you owe them"
       action="Add supplier"
       modal={(close) => (
-        <AddSupplierModal onClose={close} onSave={addSupplier} />
+        <FormModal
+          title="Add supplier"
+          fields={fields}
+          schema={supplierSchema}
+          onSave={saveSupplier}
+          onClose={close}
+        />
       )}
       stats={[
         ["Total suppliers", suppliers.length],
@@ -78,7 +82,27 @@ const SuppliersPage = () => {
         rows={suppliers}
         searchKeys={["name", "contact", "phone"]}
         placeholder="Search suppliers"
+        emptyText="No suppliers yet. Add your first one."
       />
+
+      {editing && (
+        <FormModal
+          title="Edit supplier"
+          fields={fields}
+          schema={supplierSchema}
+          record={editing}
+          onSave={saveSupplier}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {deleting && (
+        <ConfirmModal
+          title="Delete supplier?"
+          message={`${deleting.name} will be removed.`}
+          onConfirm={() => remove("suppliers", deleting.id)}
+          onClose={() => setDeleting(null)}
+        />
+      )}
     </AppLayout>
   );
 };

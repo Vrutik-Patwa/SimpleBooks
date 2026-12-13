@@ -13,20 +13,24 @@ import SuppliersPage from "./pages/LoggedIn/SuppliersPage";
 import DashboardPage from "./pages/LoggedIn/DashBoardPage";
 import HomePage from "./pages/LoggedIn/HomePage";
 import InventoryPage from "./pages/LoggedIn/InventoryPage";
+import InvoicesPage from "./pages/LoggedIn/InvoicesPage";
+import { DataProvider } from "./context/dataContext";
 function App() {
   return (
     <ThemeProvider>
-      <Routes>
-        <Route path="/home" element={<HomePage />} />
-        <Route path="/signin" element={<Signin />} />
-        <Route path="/invoicing" element={<Invoicing />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/pricing" element={<Pricing />} />
-        <Route path="/features" element={<Features />} />
-        <Route path="/customers" element={<Customers />} />
-        <Route path="/inventory" element={<InventoryPage />} />
-        <Route path="/suppliers" element={<SuppliersPage />} />
-      </Routes>
+      <DataProvider>
+        <Routes>
+          <Route path="/home" element={<HomePage />} />
+          <Route path="/signin" element={<Signin />} />
+          <Route path="/invoicing" element={<InvoicesPage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/pricing" element={<Pricing />} />
+          <Route path="/features" element={<Features />} />
+          <Route path="/customers" element={<Customers />} />
+          <Route path="/inventory" element={<InventoryPage />} />
+          <Route path="/suppliers" element={<SuppliersPage />} />
+        </Routes>
+      </DataProvider>
     </ThemeProvider>
   );
 }
