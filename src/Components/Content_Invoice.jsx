@@ -1,103 +1,131 @@
-import React from "react";
 import { useState } from "react";
-import {
-  Button,
-  ButtonGroup,
-  Dropdown,
-  DropdownTrigger,
-  DropdownMenu,
-  DropdownItem,
-  Divider,
-} from "@nextui-org/react";
-import Invoice from "./Invoice";
-import { ChevronDownIcon } from "../Icons/ChevronDownIcon";
-import { PlusIcon, MagnifyingGlassIcon } from "@heroicons/react/16/solid";
-import { BellIcon, EnvelopeIcon } from "@heroicons/react/24/outline";
-import User from "../UI/User";
-const Content_Invoice = () => {
-  const [selectedOption, setSelectedOption] = useState(new Set(["status"]));
+import AppLayout, { muted } from "../pages/LoggedIn/AppLayout";
+import DataTable, { Badge } from "../pages/LoggedIn/DataTable";
+import { formatCurrency } from "../utilities/formatCurrency";
 
-  const selectedOptionValue = Array.from(selectedOption)[0];
-  const labelsMap = {
-    status: "Filter By Status",
-    time: "Filter By Date",
-    amount: "Filter By Amount",
-  };
+// Sample data: replace with your API
+const invoices = [
+  {
+    id: "INV-1043",
+    customer: "Mehta Stores",
+    date: "2026-12-10",
+    due: "2026-12-24",
+    amount: 8500,
+    status: "Pending",
+  },
+  {
+    id: "INV-1042",
+    customer: "Sharma Traders",
+    date: "2026-12-08",
+    due: "2026-12-22",
+    amount: 12000,
+    status: "Paid",
+  },
+  {
+    id: "INV-1041",
+    customer: "Rao Electricals",
+    date: "2026-11-20",
+    due: "2026-12-04",
+    amount: 3200,
+    status: "Overdue",
+  },
+  {
+    id: "INV-1040",
+    customer: "Gupta & Sons",
+    date: "2026-11-15",
+    due: "2026-11-29",
+    amount: 6400,
+    status: "Paid",
+  },
+];
+
+const tone = { Paid: "good", Pending: "warn", Overdue: "bad" };
+const filters = ["All", "Paid", "Pending", "Overdue"];
+
+const formatDate = (date) =>
+  new Date(date).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+const total = (list) =>
+  formatCurrency(list.reduce((sum, i) => sum + i.amount, 0));
+
+const columns = [
+  {
+    label: "Invoice",
+    render: (i) => <span className="font-medium">{i.id}</span>,
+  },
+  { label: "Customer", render: (i) => i.customer },
+  { label: "Issued", render: (i) => formatDate(i.date) },
+  { label: "Due", render: (i) => formatDate(i.due) },
+  { label: "Amount", right: true, render: (i) => formatCurrency(i.amount) },
+  {
+    label: "Status",
+    right: true,
+    render: (i) => <Badge tone={tone[i.status]}>{i.status}</Badge>,
+  },
+];
+
+const InvoicesPage = () => {
+  const [filter, setFilter] = useState("All");
+  const [sortBy, setSortBy] = useState("date");
+
+  const rows = invoices
+    .filter((i) => filter === "All" || i.status === filter)
+    .sort((a, b) =>
+      sortBy === "amount" ? b.amount - a.amount : b.date.localeCompare(a.date),
+    );
+
   return (
-    <div className="relative flex p-10 flex-col flex-1 gap-7 ">
-      <div className="flex flex-row justify-end pr-10 gap-5 items-center">
-        <Button isIconOnly className="rounded-full">
-          <MagnifyingGlassIcon className="size-10 p-2 bg-opacity-70 bg-white rounded-full text-neutral-600 hover:bg-opacity-100 cursor-pointer" />
-        </Button>
-        <Button isIconOnly className="rounded-full">
-          <BellIcon className="size-10 p-2 bg-opacity-70 bg-white rounded-full text-neutral-600 hover:bg-opacity-100 cursor-pointer" />
-        </Button>
-        <Button isIconOnly className="rounded-full">
-          <EnvelopeIcon className="size-10 p-2 bg-opacity-70 bg-white rounded-full text-neutral-600 hover:bg-opacity-100 cursor-pointer" />
-        </Button>
-        <Divider orientation="vertical" className="h-5" />
-        <User />
-      </div>
-      <h1 className="text-3xl font-bold font-spaceGrotesk text-invoicing-light-text_head">
-        Invoice
-      </h1>
-      <div className="flex flex-col gap-[1.2px] overflow-scroll">
-        <div className="bg-white w-full h-fit p-3 px-5 drop-shadow-sm flex justify-between  items-center gap-[1px] ">
-          <h1 className=" tracking-normal font-semibold">All Invoices</h1>
-          <div className="flex flex-row justify-center items-center gap-20 font-semibold">
-            <ButtonGroup
-              variant="solid"
-              color="primary"
-              className="gap-[0.5px]"
+    <AppLayout
+      title="Invoices"
+      subtitle="Create invoices and follow up on payments"
+      action="New invoice"
+      stats={[
+        ["Total billed", total(invoices)],
+        [
+          "Awaiting payment",
+          total(invoices.filter((i) => i.status === "Pending")),
+        ],
+        ["Overdue", total(invoices.filter((i) => i.status === "Overdue"))],
+      ]}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex rounded-lg bg-slate-200/60 p-1 text-sm dark:bg-slate-800">
+          {filters.map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={filter === name}
+              onClick={() => setFilter(name)}
+              className={`rounded-md px-3 py-1.5 font-medium ${
+                filter === name ? "bg-white shadow-sm dark:bg-slate-700" : muted
+              }`}
             >
-              <Button>{labelsMap[selectedOptionValue]}</Button>
-              <Dropdown placement="bottom-end">
-                <DropdownTrigger>
-                  <Button isIconOnly>
-                    <ChevronDownIcon />
-                  </Button>
-                </DropdownTrigger>
-                <DropdownMenu
-                  disallowEmptySelection
-                  aria-label="Merge options"
-                  selectedKeys={selectedOption}
-                  selectionMode="single"
-                  onSelectionChange={setSelectedOption}
-                  className="max-w-[300px]"
-                >
-                  <DropdownItem key="status">
-                    {labelsMap["status"]}
-                  </DropdownItem>
-                  <DropdownItem key="time">{labelsMap["time"]}</DropdownItem>
-                  <DropdownItem key="amount">
-                    {labelsMap["amount"]}
-                  </DropdownItem>
-                </DropdownMenu>
-              </Dropdown>
-            </ButtonGroup>
-            <Button color="secondary" className="rounded-md">
-              <PlusIcon
-                className="
-          size-5 bg-white text-blue-900 rounded-full "
-              />
-              New
-            </Button>
-          </div>
+              {name}
+            </button>
+          ))}
         </div>
-        <div className="flex flex-1  flex-col overflow-scroll gap-[2px] ">
-          <Invoice />
-          <Invoice />
-          <Invoice />
-          <Invoice />
-          <Invoice />
-          <Invoice />
-          <Invoice />
-          <Invoice />
-          <Invoice />
-        </div>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+          aria-label="Sort invoices"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+        >
+          <option value="date">Newest first</option>
+          <option value="amount">Highest amount</option>
+        </select>
       </div>
-    </div>
+      <DataTable
+        columns={columns}
+        rows={rows}
+        searchKeys={["id", "customer"]}
+        placeholder="Search invoices"
+      />
+    </AppLayout>
   );
 };
 
-export default Content_Invoice;
+export default InvoicesPage;

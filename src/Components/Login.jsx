@@ -1,18 +1,17 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { loginSchema } from "../schemas/login";
 import {
   Card,
   CardBody,
   CardHeader,
+  CardFooter,
   Input,
   Select,
   SelectItem,
   Checkbox,
   Button,
   Divider,
-  CardFooter,
 } from "@nextui-org/react";
-
 import { EyeFilledIcon } from "../Icons/EyeFilledIcon";
 import { EyeSlashFilledIcon } from "../Icons/EyeSlashFilledIcon";
 import { MailIcon } from "../Icons/MailIcon";
@@ -20,14 +19,15 @@ import { countries } from "./Countries";
 import { FcGoogle } from "react-icons/fc";
 import { SocialIcon } from "react-social-icons";
 import { useFormik } from "formik";
-// import { AccessAlarm, ThreeDRotation } from "@mui/icons-material";
+
 const onSubmit = async (values, actions) => {
   console.log(values);
-  console.log("submitted");
-  // await new Promise((resolve) => setTimeout(resolve, 1000));
   actions.resetForm();
 };
+
 const Login = () => {
+  const [isVisible, setIsVisible] = useState(false);
+
   const {
     values,
     errors,
@@ -36,6 +36,7 @@ const Login = () => {
     handleBlur,
     handleChange,
     handleSubmit,
+    setFieldValue,
   } = useFormik({
     initialValues: {
       email: "",
@@ -47,61 +48,66 @@ const Login = () => {
     validationSchema: loginSchema,
     onSubmit,
   });
-  const [isVisible, setIsVisible] = React.useState(false);
-  // const [email, setEmail] = useState(values.email);
-  // console.log(errors);
-  const toggleVisibility = () => setIsVisible(!isVisible);
+
+  // Shared props for showing validation errors
+  const fieldState = (name) => ({
+    isInvalid: Boolean(touched[name] && errors[name]),
+    errorMessage: touched[name] && errors[name],
+  });
+
   return (
-    <div className="bg-background min-w-[400px] ml-16 min-h-[82%] text-foreground self-center mb-10">
-      <Card className="h-full">
-        <CardHeader className="flex flex-col items-center mt-2 ">
-          <h1 className="font-bold text-xl">Try SimpleBooks For Free</h1>
+    <div className="w-full max-w-md mx-auto px-4 py-8 self-center bg-background text-foreground">
+      <Card className="p-2 sm:p-4" shadow="lg">
+        <CardHeader className="flex-col gap-1 text-center">
+          <h1 className="text-2xl font-bold">Try SimpleBooks for free</h1>
+          <p className="text-small text-default-500">
+            Create your account to get started
+          </p>
         </CardHeader>
-        <CardBody className="gap-2">
+
+        <CardBody className="gap-4">
           <form
             onSubmit={handleSubmit}
-            autoComplete="off"
-            className="flex flex-col items-center gap-4"
+            noValidate
+            className="flex flex-col gap-4"
           >
             <Input
+              id="email"
+              name="email"
               type="email"
               label="Email"
-              id="email"
+              placeholder="you@example.com"
+              variant="bordered"
+              autoComplete="email"
               isRequired
-              // The form needs an email id
-              variant="underlined"
-              placeholder="Enter your email"
-              isClearable={true}
-              className={errors.email ? "w-[90%]" : "w-[90%] "}
+              isClearable
+              onClear={() => setFieldValue("email", "")}
+              startContent={
+                <MailIcon className="text-xl text-default-400 pointer-events-none" />
+              }
               value={values.email}
               onChange={handleChange}
               onBlur={handleBlur}
-              endContent={
-                <button>
-                  <MailIcon className="text-2xl text-default-400 pointer-events-none " />
-                </button>
-              }
+              {...fieldState("email")}
             />
-            {errors.email && touched.email && (
-              <p className="bg-red text-red-700 text-sm mt-[-12px] mb-[-16px] self-start ml-5">
-                {errors.email}
-              </p>
-            )}
+
             <Input
-              isRequired
+              id="password"
+              name="password"
+              type={isVisible ? "text" : "password"}
               label="Password"
               placeholder="Enter your password"
-              variant="underlined"
-              id="password"
-              className="w-[90%]"
+              variant="bordered"
+              autoComplete="new-password"
+              isRequired
               value={values.password}
               onChange={handleChange}
               onBlur={handleBlur}
               endContent={
                 <button
-                  className="focus:outline-none mr-1"
                   type="button"
-                  onClick={toggleVisibility}
+                  onClick={() => setIsVisible((v) => !v)}
+                  aria-label={isVisible ? "Hide password" : "Show password"}
                 >
                   {isVisible ? (
                     <EyeSlashFilledIcon className="text-2xl text-default-400 pointer-events-none" />
@@ -110,87 +116,87 @@ const Login = () => {
                   )}
                 </button>
               }
-              type={isVisible ? "text" : "password"}
+              {...fieldState("password")}
             />
-            {errors.password && touched.password && (
-              <p className="bg-red text-red-700 text-sm mt-[-12px] mb-[-16px] self-start ml-5">
-                {errors.password}
-              </p>
-            )}
-            <Input
-              isRequired
-              type="number"
-              label="Number"
-              variant="underlined"
-              placeholder="Enter your Number"
-              isClearable
-              className="w-[90%]"
-              id="number"
-              value={values.number}
-              onChange={handleChange}
-              onBlur={handleBlur}
-            />
-            {errors.number && touched.number && (
-              <p className="bg-red text-red-700 text-sm mt-[-12px] mb-[-10px] self-start ml-5">
-                {errors.number}
-              </p>
-            )}
 
-            <Select
-              label="Country"
-              placeholder="Select an Country"
-              className="w-[90%]"
-              name="country"
-              value={values.country}
-              onChange={handleChange}
-              onBlur={handleBlur}
-            >
-              {countries.map((country) => (
-                <SelectItem key={country.key}>{country.label}</SelectItem>
-              ))}
-            </Select>
-            {errors.country && touched.country && (
-              <p className="bg-red text-red-700 text-sm mt-[-12px] mb-[-12px] self-start ml-5">
-                {errors.country}
-              </p>
-            )}
-            <Checkbox
-              className="mr-4"
-              name="terms"
-              value={values.terms}
-              onChange={handleChange}
-              onBlur={handleBlur}
-            >
-              I agree to terms of services and policies
-            </Checkbox>
-            {errors.terms && touched.terms && (
-              <p className="bg-red text-red-700 text-sm mt-[-12px] mb-[-10px] self-start ml-5">
-                {errors.terms}
-              </p>
-            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Select
+                name="country"
+                label="Country"
+                placeholder="Select"
+                variant="bordered"
+                selectedKeys={values.country ? [values.country] : []}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                {...fieldState("country")}
+              >
+                {countries.map((country) => (
+                  <SelectItem key={country.key}>{country.label}</SelectItem>
+                ))}
+              </Select>
+
+              <Input
+                id="number"
+                name="number"
+                type="tel"
+                label="Phone number"
+                placeholder="Your number"
+                variant="bordered"
+                autoComplete="tel"
+                isRequired
+                value={values.number}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                {...fieldState("number")}
+              />
+            </div>
+
+            <div>
+              <Checkbox
+                name="terms"
+                size="sm"
+                isSelected={values.terms}
+                onChange={handleChange}
+                onBlur={handleBlur}
+              >
+                I agree to the terms of service and policies
+              </Checkbox>
+              {touched.terms && errors.terms && (
+                <p className="text-tiny text-danger mt-1">{errors.terms}</p>
+              )}
+            </div>
+
             <Button
-              className={`w-[90%] h-12 font-semibold text-xl ${
-                isSubmitting ? "opacity-0" : ""
-              }`}
-              color="primary"
               type="submit"
-              // disabled={isSubmitting}
+              color="primary"
+              size="lg"
+              className="font-semibold"
+              fullWidth
+              isLoading={isSubmitting}
             >
-              Start a free trial
+              Start free trial
             </Button>
-            {/* {console.log(isSubmitting)} */}
           </form>
-          <Divider className="mt-2" />
-        </CardBody>
-        <CardFooter className="flex h-[15%] items-center">
-          <div className="flex h-full items-center mb-4 gap-6 w-full justify-center">
-            <FcGoogle className=" bg-white hover:bg-white text-black size-12 p-2 rounded-full" />
-            {/* <LinkedInIcon /> */}
 
-            <SocialIcon network="twitter" />
-            <SocialIcon network="facebook" />
-            <SocialIcon network="instagram" />
+          <div className="flex items-center gap-3">
+            <Divider className="flex-1" />
+            <span className="text-tiny text-default-400">OR</span>
+            <Divider className="flex-1" />
           </div>
+
+          <Button
+            variant="bordered"
+            fullWidth
+            startContent={<FcGoogle className="text-xl" />}
+          >
+            Continue with Google
+          </Button>
+        </CardBody>
+
+        <CardFooter className="justify-center gap-4">
+          <SocialIcon network="twitter" style={{ width: 36, height: 36 }} />
+          <SocialIcon network="facebook" style={{ width: 36, height: 36 }} />
+          <SocialIcon network="instagram" style={{ width: 36, height: 36 }} />
         </CardFooter>
       </Card>
     </div>
@@ -198,5 +204,3 @@ const Login = () => {
 };
 
 export default Login;
-
-// Not Responsive design make it responsive

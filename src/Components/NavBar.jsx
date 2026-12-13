@@ -16,64 +16,56 @@ import {
   Divider,
 } from "@nextui-org/react";
 import { TbSun } from "react-icons/tb";
-import { NavLink } from "react-router-dom";
+
+import { NavLink, useLocation } from "react-router-dom";
+
+// const { darkMode, changeTheme } = useTheme();
+const navLinks = {
+  Home: "/home",
+  Features: "/features",
+  Customers: "/customers",
+  Inventory: "/inventory",
+  Invoices: "/invoicing",
+  Dashboard: "/dashboard",
+  Pricing: "/pricing",
+};
 
 const NavBar = () => {
-  // const { darkMode, changeTheme } = useTheme();
+  const { pathname } = useLocation();
+
   return (
     <div>
       <Navbar className="h-18">
         <NavbarBrand>
           {/* <Logo /> */}
-          {/* <div>
-            <img src="public\images\image-removebg-preview (2).png" alt="" />
-          </div> */}
-          <Link className="" href="/">
+          <Link href="/">
             <p className="font-bold text-inherit">SimpleBooks</p>
           </Link>
         </NavbarBrand>
+
         <NavbarContent className="hidden sm:flex gap-4" justify="center">
-          <NavbarItem>
-            <Link color="foreground" href="#">
-              Features
-            </Link>
-          </NavbarItem>
-          <NavbarItem isActive>
-            <Link href="/customers" aria-current="page">
-              Customers
-            </Link>
-          </NavbarItem>
-          <NavbarItem>
-            <Link color="foreground" href="#">
-              Inventory
-            </Link>
-          </NavbarItem>
-          <NavbarItem>
-            <NavLink color="foreground" to="/invoicing">
-              Invoices
-            </NavLink>
-          </NavbarItem>
-          <NavbarItem>
-            <Link color="foreground" href="#">
-              Dashboard
-            </Link>
-          </NavbarItem>
-          <NavbarItem>
-            <Link color="foreground" href="#">
-              Pricing
-            </Link>
-          </NavbarItem>
+          {Object.entries(navLinks).map(([label, path]) => {
+            const isActive = pathname === path;
+
+            return (
+              <NavbarItem key={label} isActive={isActive}>
+                <Link
+                  as={NavLink}
+                  to={path}
+                  color={isActive ? "primary" : "foreground"}
+                >
+                  {label}
+                </Link>
+              </NavbarItem>
+            );
+          })}
         </NavbarContent>
+
         <NavbarContent justify="end">
-          {/* <NavbarItem className="hidden lg:flex">
-            <Link href="/login">Login</Link>
-          </NavbarItem> */}
           <NavbarItem className="lg:flex">
-            <Link href="/signin">
-              <Button color="primary" href="#" variant="flat">
-                Sign In
-              </Button>
-            </Link>
+            <Button as={NavLink} to="/signin" color="primary" variant="flat">
+              Sign In
+            </Button>
           </NavbarItem>
           <NavbarItem>
             <ThemeIcon />
