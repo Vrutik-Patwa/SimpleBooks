@@ -1,3 +1,5 @@
+import { useState } from "react";
+import AddProductModal from "./AddProductModal";
 import AppLayout from "./AppLayout";
 import DataTable, { Badge } from "./DataTable";
 import { formatCurrency } from "../../utilities/formatCurrency";
@@ -34,27 +36,43 @@ const columns = [
   { label: "Status", right: true, render: status },
 ];
 
-const InventoryPage = () => (
-  <AppLayout
-    title="Inventory"
-    subtitle="Stock levels for all your products"
-    action="Add product"
-    stats={[
-      ["Products", products.length],
-      ["Low or out of stock", products.filter((p) => p.stock <= p.min).length],
-      [
-        "Stock value",
-        formatCurrency(products.reduce((sum, p) => sum + p.stock * p.price, 0)),
-      ],
-    ]}
-  >
-    <DataTable
-      columns={columns}
-      rows={products}
-      searchKeys={["name", "sku"]}
-      placeholder="Search products"
-    />
-  </AppLayout>
-);
+const InventoryPage = () => {
+  const [items, setItems] = useState(products);
+  const addProduct = (values) =>
+    setItems((list) => [
+      ...list,
+      {
+        ...values,
+        id: Date.now(),
+        price: Number(values.price),
+        stock: Number(values.stock),
+        min: Number(values.min),
+      },
+    ]);
+
+  return (
+    <AppLayout
+      title="Inventory"
+      subtitle="Stock levels for all your products"
+      action="Add product"
+      modal={(close) => <AddProductModal onClose={close} onSave={addProduct} />}
+      stats={[
+        ["Products", items.length],
+        ["Low or out of stock", items.filter((p) => p.stock <= p.min).length],
+        [
+          "Stock value",
+          formatCurrency(items.reduce((sum, p) => sum + p.stock * p.price, 0)),
+        ],
+      ]}
+    >
+      <DataTable
+        columns={columns}
+        rows={items}
+        searchKeys={["name", "sku"]}
+        placeholder="Search products"
+      />
+    </AppLayout>
+  );
+};
 
 export default InventoryPage;

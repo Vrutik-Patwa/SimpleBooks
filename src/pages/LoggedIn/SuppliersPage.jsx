@@ -1,9 +1,11 @@
+import { useState } from "react";
+import AddSupplierModal from "./AddSupplierModal";
 import AppLayout from "./AppLayout";
 import DataTable, { Badge } from "./DataTable";
 import { formatCurrency } from "../../utilities/formatCurrency";
 
 // Sample data: replace with your API
-const suppliers = [
+const sampleSuppliers = [
   {
     id: 1,
     name: "Apex Paper Co.",
@@ -46,27 +48,39 @@ const columns = [
   },
 ];
 
-const SuppliersPage = () => (
-  <AppLayout
-    title="Suppliers"
-    subtitle="Who you buy from and what you owe them"
-    action="Add supplier"
-    stats={[
-      ["Total suppliers", suppliers.length],
-      ["Pending payments", suppliers.filter((s) => s.payable > 0).length],
-      [
-        "Amount payable",
-        formatCurrency(suppliers.reduce((sum, s) => sum + s.payable, 0)),
-      ],
-    ]}
-  >
-    <DataTable
-      columns={columns}
-      rows={suppliers}
-      searchKeys={["name", "contact", "phone"]}
-      placeholder="Search suppliers"
-    />
-  </AppLayout>
-);
+const SuppliersPage = () => {
+  const [suppliers, setSuppliers] = useState(sampleSuppliers);
+  const addSupplier = (values) =>
+    setSuppliers((list) => [
+      ...list,
+      { ...values, id: Date.now(), payable: Number(values.payable) },
+    ]);
+
+  return (
+    <AppLayout
+      title="Suppliers"
+      subtitle="Who you buy from and what you owe them"
+      action="Add supplier"
+      modal={(close) => (
+        <AddSupplierModal onClose={close} onSave={addSupplier} />
+      )}
+      stats={[
+        ["Total suppliers", suppliers.length],
+        ["Pending payments", suppliers.filter((s) => s.payable > 0).length],
+        [
+          "Amount payable",
+          formatCurrency(suppliers.reduce((sum, s) => sum + s.payable, 0)),
+        ],
+      ]}
+    >
+      <DataTable
+        columns={columns}
+        rows={suppliers}
+        searchKeys={["name", "contact", "phone"]}
+        placeholder="Search suppliers"
+      />
+    </AppLayout>
+  );
+};
 
 export default SuppliersPage;

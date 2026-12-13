@@ -1,0 +1,46 @@
+import { useFormik } from "formik";
+import Modal, { ErrorText, FormActions, inputClass } from "./Modal";
+
+// fields: [{ name, label, type, wide, initial }]
+const FormModal = ({ title, fields, schema, onSave, onClose }) => {
+  const formik = useFormik({
+    initialValues: Object.fromEntries(
+      fields.map((f) => [f.name, f.initial ?? ""]),
+    ),
+    validationSchema: schema,
+    onSubmit: (values) => {
+      onSave(values);
+      onClose();
+    },
+  });
+
+  return (
+    <Modal title={title} onClose={onClose}>
+      <form onSubmit={formik.handleSubmit} noValidate>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {fields.map(({ name, label, type = "text", wide }) => {
+            const error = formik.touched[name] && formik.errors[name];
+            return (
+              <label
+                key={name}
+                className={`block text-sm font-medium ${wide ? "sm:col-span-2" : ""}`}
+              >
+                <span className="mb-1 block">{label}</span>
+                <input
+                  type={type}
+                  aria-invalid={Boolean(error)}
+                  className={inputClass}
+                  {...formik.getFieldProps(name)}
+                />
+                <ErrorText>{error}</ErrorText>
+              </label>
+            );
+          })}
+        </div>
+        <FormActions onClose={onClose} label="Save" />
+      </form>
+    </Modal>
+  );
+};
+
+export default FormModal;

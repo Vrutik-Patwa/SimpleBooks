@@ -1,10 +1,11 @@
 import { useState } from "react";
+import AddCustomerModal from "../pages/LoggedIn/AddCustomerModal";
 import { FiPlus, FiSearch } from "react-icons/fi";
 import User from "../UI/User";
 import { formatCurrency } from "../utilities/formatCurrency";
 
 // Sample data: replace with customers from your API
-const customers = [
+const sampleCustomers = [
   {
     id: 1,
     name: "John Doe",
@@ -68,6 +69,18 @@ const muted = "text-slate-500 dark:text-slate-400";
 
 const Content_Customers = () => {
   const [search, setSearch] = useState("");
+  const [customers, setCustomers] = useState(sampleCustomers);
+  const [adding, setAdding] = useState(false);
+  const addCustomer = (values) =>
+    setCustomers((list) => [
+      ...list,
+      {
+        ...values,
+        id: Date.now(),
+        purchases: 0,
+        balance: Number(values.balance),
+      },
+    ]);
   const [onlyDue, setOnlyDue] = useState(false);
 
   const query = search.trim().toLowerCase();
@@ -100,6 +113,7 @@ const Content_Customers = () => {
           <div className="flex items-center gap-4">
             <button
               type="button"
+              onClick={() => setAdding(true)}
               className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
             >
               <FiPlus aria-hidden="true" /> Add customer
@@ -211,6 +225,12 @@ const Content_Customers = () => {
           </div>
         </section>
       </div>
+      {adding && (
+        <AddCustomerModal
+          onClose={() => setAdding(false)}
+          onSave={addCustomer}
+        />
+      )}
     </div>
   );
 };

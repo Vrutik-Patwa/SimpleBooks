@@ -1,3 +1,4 @@
+import { useState } from "react";
 import SideBar from "../../Components/SideBar";
 import { useTheme } from "../../context/themeContext";
 import User from "../../UI/User";
@@ -7,8 +8,9 @@ export const panel =
 export const muted = "text-slate-500 dark:text-slate-400";
 
 // Sidebar, header and summary strip shared by the logged-in pages
-const AppLayout = ({ title, subtitle, action, stats, children }) => {
+const AppLayout = ({ title, subtitle, action, modal, stats, children }) => {
   const { theme } = useTheme();
+  const [open, setOpen] = useState(false);
 
   return (
     <main className={`${theme} h-screen w-full flex relative`}>
@@ -24,6 +26,7 @@ const AppLayout = ({ title, subtitle, action, stats, children }) => {
               {action && (
                 <button
                   type="button"
+                  onClick={() => setOpen(true)}
                   className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
                 >
                   + {action}
@@ -33,22 +36,25 @@ const AppLayout = ({ title, subtitle, action, stats, children }) => {
             </div>
           </header>
 
-          <dl
-            className={`${panel} grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800`}
-          >
-            {stats.map(([label, value]) => (
-              <div key={label} className="px-6 py-4">
-                <dt className={`text-sm ${muted}`}>{label}</dt>
-                <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                  {value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          {stats && (
+            <dl
+              className={`${panel} grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800`}
+            >
+              {stats.map(([label, value]) => (
+                <div key={label} className="px-6 py-4">
+                  <dt className={`text-sm ${muted}`}>{label}</dt>
+                  <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
 
           {children}
         </div>
       </div>
+      {open && modal(() => setOpen(false))}
     </main>
   );
 };
