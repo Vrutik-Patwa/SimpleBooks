@@ -1,7 +1,8 @@
 import { useFormik } from "formik";
 import Modal, { ErrorText, FormActions, inputClass } from "./Modal";
-import { useData } from "../context/dataContext";
-import { invoiceSchema } from "../schemas/Forms";
+import { useData } from "../context/DataContext";
+import { invoiceSchema } from "../schemas/forms";
+import { gstTotals } from "../utilities/gst";
 import { formatCurrency } from "../utilities/formatCurrency";
 
 let nextKey = 0;
@@ -10,14 +11,20 @@ const emptyItem = () => ({
   productId: "",
   name: "",
   price: 0,
+  gstRate: 0,
+  hsn: "",
   qty: 1,
 });
-const total = (items) =>
-  items.reduce((sum, i) => sum + i.price * Number(i.qty), 0);
 
 // Pass "invoice" to edit an existing one
 const InvoiceFormModal = ({ invoice, onClose }) => {
-  const { customers, products, saveInvoice } = useData();
+  const { customers, products, profile, saveInvoice } = useData();
+
+  // IGST applies when the customer is in another state
+  const isInterState = (customerId) => {
+    const state = customers.find((c) => c.id === customerId)?.state;
+    return Boolean(state && profile.state && state !== profile.state);
+  };
 
   const formik = useFormik({
     initialValues: {
@@ -30,21 +37,28 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
     validationSchema: invoiceSchema,
     onSubmit: ({ customerId, due, items }) => {
       if (shortage(items)) return;
-      const lines = items.map(({ productId, name, price, qty }) => ({
-        productId,
-        name,
-        price,
-        qty: Number(qty),
-      }));
-      const customer =
-        customers.find((c) => c.id === customerId)?.name ?? invoice.customer;
+      const lines = items.map(
+        ({ productId, name, price, gstRate, hsn, qty }) => ({
+          productId,
+          name,
+          price,
+          gstRate: gstRate ?? 0,
+          hsn,
+          qty: Number(qty),
+        }),
+      );
+      const found = customers.find((c) => c.id === customerId);
+      const interState = isInterState(customerId);
       saveInvoice({
         id: invoice?.id,
         customerId,
-        customer,
+        customer: found?.name ?? invoice.customer,
+        customerGstin: found?.gstin ?? "",
+        customerState: found?.state ?? "",
+        interState,
         due,
         items: lines,
-        amount: total(lines),
+        amount: gstTotals(lines, interState).total,
       });
       onClose();
     },
@@ -74,6 +88,8 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
     return "";
   };
 
+  const totals = gstTotals(values.items, isInterState(values.customerId));
+
   const pickProduct = (index, productId) => {
     const product = products.find((p) => p.id === productId);
     setFieldValue(`items.${index}`, {
@@ -81,6 +97,8 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
       productId,
       name: product?.name ?? "",
       price: product?.price ?? 0,
+      gstRate: product?.gstRate ?? 0,
+      hsn: product?.hsn ?? "",
     });
   };
 
@@ -188,9 +206,25 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
         </button>
         <ErrorText>{shortage(values.items)}</ErrorText>
 
-        <p className="mt-4 text-right text-2xl font-bold tabular-nums">
-          Total {formatCurrency(total(values.items))}
-        </p>
+        <dl className="mt-4 ml-auto max-w-xs space-y-1 text-sm tabular-nums">
+          {[
+            ["Taxable amount", totals.taxable],
+            ["CGST", totals.cgst],
+            ["SGST", totals.sgst],
+            ["IGST", totals.igst],
+          ]
+            .filter(([label, value]) => label === "Taxable amount" || value > 0)
+            .map(([label, value]) => (
+              <div key={label} className="flex justify-between">
+                <dt>{label}</dt>
+                <dd>{formatCurrency(value)}</dd>
+              </div>
+            ))}
+          <div className="flex justify-between text-2xl font-bold">
+            <dt>Total</dt>
+            <dd>{formatCurrency(totals.total)}</dd>
+          </div>
+        </dl>
         <FormActions onClose={onClose} label="Save invoice" />
       </form>
     </Modal>

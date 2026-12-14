@@ -1,17 +1,20 @@
 import { useState } from "react";
-import AppLayout from "./AppLayout";
-import DataTable, { Badge } from "./DataTable";
+import AppLayout from "../../Components/AppLayout";
+import DataTable, { Badge } from "../../Components/DataTable";
 import FormModal from "../../Components/FormModal";
 import ConfirmModal from "../../Components/ConfirmModal";
 import RowActions from "../../Components/RowActions";
-import { useData } from "../../context/dataContext";
-import { productSchema } from "../../schemas/Forms";
+import { useData } from "../../context/DataContext";
+import { productSchema } from "../../schemas/forms";
+import { GST_RATES } from "../../utilities/gst";
 import { formatCurrency } from "../../utilities/formatCurrency";
 
 const fields = [
   { name: "name", label: "Product name" },
   { name: "sku", label: "SKU" },
-  { name: "price", label: "Price (₹)", type: "number" },
+  { name: "price", label: "Price before GST (₹)", type: "number" },
+  { name: "gstRate", label: "GST rate (%)", options: GST_RATES, initial: 18 },
+  { name: "hsn", label: "HSN code (optional)" },
   { name: "stock", label: "Quantity in stock", type: "number" },
   { name: "min", label: "Low stock alert at", type: "number", initial: 5 },
 ];
@@ -31,6 +34,7 @@ const InventoryPage = () => {
     save("products", {
       ...values,
       price: Number(values.price),
+      gstRate: Number(values.gstRate),
       stock: Number(values.stock),
       min: Number(values.min),
     });
@@ -42,6 +46,7 @@ const InventoryPage = () => {
     },
     { label: "SKU", render: (p) => p.sku },
     { label: "Price", right: true, render: (p) => formatCurrency(p.price) },
+    { label: "GST", right: true, render: (p) => `${p.gstRate ?? 0}%` },
     { label: "Quantity", right: true, render: (p) => p.stock },
     { label: "Status", right: true, render: status },
     {

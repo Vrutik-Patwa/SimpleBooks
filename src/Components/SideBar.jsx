@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
+  BuildingOfficeIcon,
   ChartBarIcon,
   DocumentCheckIcon,
   HomeIcon,
@@ -14,12 +15,13 @@ import ThemeIcon from "../UI/ThemeIcon";
 import logo from "../assets/logo.png";
 
 const links = [
-  { name: "Home", path: "/home", icon: HomeIcon },
+  { name: "Home", path: "/", icon: HomeIcon },
   { name: "Dashboard", path: "/dashboard", icon: ChartBarIcon },
   { name: "Invoices", path: "/invoicing", icon: Square2StackIcon },
   { name: "Inventory", path: "/inventory", icon: DocumentCheckIcon },
   { name: "Suppliers", path: "/suppliers", icon: TruckIcon },
   { name: "Customers", path: "/customers", icon: UsersIcon },
+  { name: "Profile", path: "/profile", icon: BuildingOfficeIcon },
 ];
 
 const SideBar = () => {
@@ -139,7 +141,7 @@ const SideBar = () => {
             ))}
           </ul>
 
-          <div className="mt-auto px-2 text-slate-600 dark:text-slate-400 cursor-pointer">
+          <div className="mt-auto px-2 text-slate-600 dark:text-slate-400">
             <ThemeIcon />
           </div>
         </motion.nav>

@@ -4,9 +4,9 @@ import SideBar from "../../Components/SideBar";
 import User from "../../UI/User";
 import { useTheme } from "../../context/themeContext";
 import { formatCurrency } from "../../utilities/formatCurrency";
-import { muted, panel } from "./AppLayout";
-import { statusOf, useData } from "../../context/dataContext";
-
+import { muted, panel } from "../../Components/AppLayout";
+import { statusOf, useData } from "../../context/DataContext";
+import Insights from "../../Components/Insights";
 // Sample data: replace with your API
 const months = [
   { month: "Jul", sales: 142000, expenses: 78000 },
@@ -20,7 +20,7 @@ const DashboardPage = () => {
   const { theme } = useTheme();
   const [range, setRange] = useState(6);
   const [selected, setSelected] = useState("Dec");
-  const { products, invoices, save, setPaid } = useData();
+  const { products, invoices, save, setPaid, isAdmin } = useData();
   // Keeps invoices you just marked paid on screen, so you can undo
   const [justPaid, setJustPaid] = useState([]);
 
@@ -148,6 +148,8 @@ const DashboardPage = () => {
             </div>
           </section>
 
+          <Insights />
+
           <div className="grid lg:grid-cols-2 gap-6">
             <section className={`${panel} p-6`}>
               <h2 className="font-semibold">Money to collect</h2>
@@ -186,13 +188,15 @@ const DashboardPage = () => {
                       </div>
                       <div className="flex items-center gap-3 tabular-nums">
                         {formatCurrency(i.amount)}
-                        <button
-                          type="button"
-                          onClick={() => togglePaid(i)}
-                          className="w-24 rounded-lg border border-slate-200 py-1.5 text-xs font-medium hover:border-emerald-500 dark:border-slate-700"
-                        >
-                          {done ? "Undo" : "Mark paid"}
-                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => togglePaid(i)}
+                            className="w-24 rounded-lg border border-slate-200 py-1.5 text-xs font-medium hover:border-emerald-500 dark:border-slate-700"
+                          >
+                            {done ? "Undo" : "Mark paid"}
+                          </button>
+                        )}
                       </div>
                     </li>
                   );
@@ -226,19 +230,21 @@ const DashboardPage = () => {
                           >
                             {p.stock} in stock
                           </span>
-                          <button
-                            type="button"
-                            aria-label={`Add 10 ${p.name}`}
-                            onClick={() =>
-                              save("products", {
-                                id: p.id,
-                                stock: p.stock + 10,
-                              })
-                            }
-                            className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-medium hover:border-indigo-500 dark:border-slate-700"
-                          >
-                            +10
-                          </button>
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              aria-label={`Add 10 ${p.name}`}
+                              onClick={() =>
+                                save("products", {
+                                  id: p.id,
+                                  stock: p.stock + 10,
+                                })
+                              }
+                              className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-medium hover:border-indigo-500 dark:border-slate-700"
+                            >
+                              +10
+                            </button>
+                          )}
                         </div>
                       </div>
                       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">

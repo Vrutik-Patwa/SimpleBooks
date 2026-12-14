@@ -1,6 +1,12 @@
 import Modal from "./Modal";
 
-const ConfirmModal = ({ title, message, onConfirm, onClose }) => (
+const ConfirmModal = ({
+  title,
+  message,
+  confirmLabel = "Delete",
+  onConfirm,
+  onClose,
+}) => (
   <Modal title={title} onClose={onClose}>
     <p className="text-sm">{message}</p>
     <div className="mt-6 flex justify-end gap-3">
@@ -19,7 +25,7 @@ const ConfirmModal = ({ title, message, onConfirm, onClose }) => (
         }}
         className="rounded-lg bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-700"
       >
-        Delete
+        {confirmLabel}
       </button>
     </div>
   </Modal>

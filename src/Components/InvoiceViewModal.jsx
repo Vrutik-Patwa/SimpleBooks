@@ -1,14 +1,8 @@
 import { createPortal } from "react-dom";
 import Modal from "./Modal";
-import { statusOf } from "../context/dataContext";
+import { statusOf, useData } from "../context/DataContext";
+import { gstTotals } from "../utilities/gst";
 import { formatCurrency } from "../utilities/formatCurrency";
-
-// Replace with your business details (later: from a settings page)
-const business = {
-  name: "Your Business Name",
-  address: "Your address, City",
-  phone: "+91 00000 00000",
-};
 
 // When printing, show only the invoice sheet
 const printStyles = `
@@ -30,21 +24,27 @@ const formatDate = (date) =>
 // themed: follow light/dark on screen. The printed copy always stays light.
 const Sheet = ({ invoice, themed }) => {
   const dark = (classes) => (themed ? classes : "");
+  const { profile } = useData();
+  const totals = gstTotals(invoice.items, invoice.interState);
+  const hasTax = totals.cgst + totals.sgst + totals.igst > 0;
 
   return (
     <div className={`text-sm text-slate-900 ${dark("dark:text-slate-100")}`}>
       <div className="flex justify-between gap-4 border-b-2 border-indigo-600 pb-4">
         <div>
-          <p className="text-lg font-bold">{business.name}</p>
+          <p className="text-lg font-bold">{profile.businessName}</p>
           <p className={`text-slate-600 ${dark("dark:text-slate-400")}`}>
-            {business.address}
+            {profile.address}
           </p>
           <p className={`text-slate-600 ${dark("dark:text-slate-400")}`}>
-            {business.phone}
+            {profile.phone}
           </p>
+          {profile.gstin && <p>GSTIN: {profile.gstin}</p>}
         </div>
         <div className="text-right">
-          <p className="text-2xl font-bold">INVOICE</p>
+          <p className="text-2xl font-bold">
+            {hasTax && profile.gstin ? "TAX INVOICE" : "INVOICE"}
+          </p>
           <p>{invoice.id}</p>
         </div>
       </div>
@@ -55,6 +55,10 @@ const Sheet = ({ invoice, themed }) => {
             Bill to
           </p>
           <p className="font-semibold">{invoice.customer}</p>
+          {invoice.customerGstin && <p>GSTIN: {invoice.customerGstin}</p>}
+          {invoice.customerState && (
+            <p>Place of supply: {invoice.customerState}</p>
+          )}
         </div>
         <div className="text-right">
           <p>Issued: {formatDate(invoice.date)}</p>
@@ -71,6 +75,7 @@ const Sheet = ({ invoice, themed }) => {
             <th className="py-2 text-left font-medium">Item</th>
             <th className="py-2 text-right font-medium">Qty</th>
             <th className="py-2 text-right font-medium">Price</th>
+            <th className="py-2 text-right font-medium">GST</th>
             <th className="py-2 text-right font-medium">Amount</th>
           </tr>
         </thead>
@@ -80,10 +85,20 @@ const Sheet = ({ invoice, themed }) => {
               key={i}
               className={`border-b border-slate-100 ${dark("dark:border-slate-800")}`}
             >
-              <td className="py-2">{item.name}</td>
+              <td className="py-2">
+                {item.name}
+                {item.hsn && (
+                  <span className="block text-xs opacity-60">
+                    HSN {item.hsn}
+                  </span>
+                )}
+              </td>
               <td className="py-2 text-right tabular-nums">{item.qty}</td>
               <td className="py-2 text-right tabular-nums">
                 {formatCurrency(item.price)}
+              </td>
+              <td className="py-2 text-right tabular-nums">
+                {item.gstRate ?? 0}%
               </td>
               <td className="py-2 text-right tabular-nums">
                 {formatCurrency(item.qty * item.price)}
@@ -93,17 +108,33 @@ const Sheet = ({ invoice, themed }) => {
         </tbody>
       </table>
 
-      <p className="mt-4 text-right text-xl font-bold">
-        Total {formatCurrency(invoice.amount)}
-      </p>
+      <div className="mt-4 text-right tabular-nums">
+        {hasTax && (
+          <>
+            <p>Taxable amount {formatCurrency(totals.taxable)}</p>
+            {invoice.interState ? (
+              <p>IGST {formatCurrency(totals.igst)}</p>
+            ) : (
+              <>
+                <p>CGST {formatCurrency(totals.cgst)}</p>
+                <p>SGST {formatCurrency(totals.sgst)}</p>
+              </>
+            )}
+          </>
+        )}
+        <p className="text-xl font-bold">
+          Total {formatCurrency(invoice.amount)}
+        </p>
+      </div>
     </div>
   );
 };
 
 const InvoiceViewModal = ({ invoice, onClose, onMarkPaid }) => {
+  const { profile, isAdmin } = useData();
   const message =
     `Hello ${invoice.customer}, invoice ${invoice.id} for ${formatCurrency(invoice.amount)} ` +
-    `is due on ${formatDate(invoice.due)}. - ${business.name}`;
+    `is due on ${formatDate(invoice.due)}. - ${profile.businessName}`;
 
   // The PDF file takes its name from the page title
   const downloadPdf = () => {
@@ -125,13 +156,15 @@ const InvoiceViewModal = ({ invoice, onClose, onMarkPaid }) => {
       <div className="mt-4 flex flex-wrap justify-end gap-3">
         {statusOf(invoice) !== "Paid" && (
           <>
-            <button
-              type="button"
-              onClick={() => onMarkPaid(invoice.id)}
-              className={button}
-            >
-              Mark paid
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => onMarkPaid(invoice.id)}
+                className={button}
+              >
+                Mark paid
+              </button>
+            )}
             <a
               href={`https://wa.me/?text=${encodeURIComponent(message)}`}
               target="_blank"

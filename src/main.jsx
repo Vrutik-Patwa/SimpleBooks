@@ -8,9 +8,7 @@ import { BrowserRouter } from "react-router-dom";
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <NextUIProvider>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <App />
     </NextUIProvider>
-  </React.StrictMode>
+  </React.StrictMode>,
 );

@@ -6,6 +6,20 @@ const STORAGE_KEY = "simplebooks-data-v1";
 const item = (productId, name, price, qty) => ({ productId, name, price, qty });
 
 const sample = {
+  // Sample users: later these come from your API
+  staff: [
+    { id: "u1", name: "Owner", email: "owner@example.com", role: "admin" },
+    { id: "u2", name: "Priya Nair", email: "priya@example.com", role: "staff" },
+    { id: "u3", name: "Rahul Shah", email: "rahul@example.com", role: "staff" },
+  ],
+  profile: {
+    businessName: "Your Business Name",
+    address: "",
+    phone: "",
+    email: "",
+    gstin: "",
+    state: "",
+  },
   customers: [
     {
       id: "c1",
@@ -66,6 +80,7 @@ const sample = {
       stock: 84,
       min: 20,
       price: 320,
+      gstRate: 18,
     },
     {
       id: "p2",
@@ -74,8 +89,17 @@ const sample = {
       stock: 3,
       min: 10,
       price: 650,
+      gstRate: 18,
     },
-    { id: "p3", name: "Stapler", sku: "STP-01", stock: 0, min: 5, price: 120 },
+    {
+      id: "p3",
+      name: "Stapler",
+      sku: "STP-01",
+      stock: 0,
+      min: 5,
+      price: 120,
+      gstRate: 18,
+    },
     {
       id: "p4",
       name: "Office Chair",
@@ -83,6 +107,7 @@ const sample = {
       stock: 12,
       min: 3,
       price: 2000,
+      gstRate: 18,
     },
   ],
   invoices: [
@@ -137,7 +162,8 @@ const sample = {
 
 const load = () => {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? sample;
+    // Spread so data saved by an older version still gets new fields
+    return { ...sample, ...JSON.parse(localStorage.getItem(STORAGE_KEY)) };
   } catch {
     return sample;
   }
@@ -165,6 +191,24 @@ export const DataProvider = ({ children }) => {
   const [data, setData] = useState(load);
   const [error, setError] = useState("");
 
+  // Demo only: replace with the role of the logged-in user from your backend
+  const [role, setRole] = useState(() => {
+    try {
+      return localStorage.getItem("simplebooks-role") ?? "admin";
+    } catch {
+      return "admin";
+    }
+  });
+  const isAdmin = role === "admin";
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("simplebooks-role", role);
+    } catch {
+      // the role just resets on reload
+    }
+  }, [role]);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -175,9 +219,11 @@ export const DataProvider = ({ children }) => {
   }, [data]);
 
   // type: "customers", "suppliers" or "products". Adds, or updates if the id exists.
+  // Anyone can add. Only an admin can change an existing record.
   const save = (type, record) =>
     setData((d) => {
       const exists = d[type].some((r) => r.id === record.id);
+      if (exists && !isAdmin) return d;
       const list = exists
         ? d[type].map((r) => (r.id === record.id ? { ...r, ...record } : r))
         : [...d[type], { ...record, id: String(Date.now()) }];
@@ -185,11 +231,13 @@ export const DataProvider = ({ children }) => {
     });
 
   const remove = (type, id) =>
+    isAdmin &&
     setData((d) => ({ ...d, [type]: d[type].filter((r) => r.id !== id) }));
 
   const saveInvoice = (invoice) =>
     setData((d) => {
       const old = d.invoices.find((i) => i.id === invoice.id);
+      if (old && !isAdmin) return d;
       const stock = old ? moveStock(d.products, old.items, 1) : d.products;
       const nextNumber =
         Math.max(1000, ...d.invoices.map((i) => Number(i.id.split("-")[1]))) +
@@ -204,6 +252,7 @@ export const DataProvider = ({ children }) => {
     });
 
   const removeInvoice = (id) =>
+    isAdmin &&
     setData((d) => {
       const old = d.invoices.find((i) => i.id === id);
       if (!old) return d;
@@ -214,11 +263,25 @@ export const DataProvider = ({ children }) => {
       };
     });
 
+  const saveProfile = (profile) =>
+    isAdmin && setData((d) => ({ ...d, profile }));
+
   const setPaid = (id, paid) =>
+    isAdmin &&
     setData((d) => ({
       ...d,
       invoices: d.invoices.map((i) => (i.id === id ? { ...i, paid } : i)),
     }));
+
+  // Admins only. There must always be at least one admin.
+  const setStaffRole = (id, newRole) =>
+    isAdmin &&
+    setData((d) => {
+      const staff = d.staff.map((u) =>
+        u.id === id ? { ...u, role: newRole } : u,
+      );
+      return staff.some((u) => u.role === "admin") ? { ...d, staff } : d;
+    });
 
   // "loading" stays false until data comes from a server
   const value = {
@@ -230,6 +293,11 @@ export const DataProvider = ({ children }) => {
     saveInvoice,
     removeInvoice,
     setPaid,
+    saveProfile,
+    setStaffRole,
+    role,
+    setRole,
+    isAdmin,
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

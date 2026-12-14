@@ -1,11 +1,11 @@
 import { useState } from "react";
-import AppLayout from "./AppLayout";
-import DataTable, { Badge } from "./DataTable";
+import AppLayout from "../../Components/AppLayout";
+import DataTable, { Badge } from "../../Components/DataTable";
 import FormModal from "../../Components/FormModal";
 import ConfirmModal from "../../Components/ConfirmModal";
 import RowActions from "../../Components/RowActions";
-import { useData } from "../../context/dataContext";
-import { supplierSchema } from "../../schemas/Forms";
+import { useData } from "../../context/DataContext";
+import { supplierSchema } from "../../schemas/forms";
 import { formatCurrency } from "../../utilities/formatCurrency";
 
 const fields = [

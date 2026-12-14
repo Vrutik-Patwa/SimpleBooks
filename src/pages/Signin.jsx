@@ -13,6 +13,9 @@ import { FaGithub, FaTwitter } from "react-icons/fa";
 import { MailIcon } from "../Icons/MailIcon";
 import { EyeFilledIcon } from "../Icons/EyeFilledIcon";
 import { EyeSlashFilledIcon } from "../Icons/EyeSlashFilledIcon";
+import { useNavigate } from "react-router-dom";
+import { useData } from "../context/DataContext";
+
 import NavBar from "../Components/NavBar";
 
 const Signin = () => {
@@ -23,9 +26,19 @@ const Signin = () => {
         password: "",
       },
       onSubmit: (formValues) => {
-        console.log(formValues); // connect your login API here
+        (login("demo", "admin"), // temporary until the API is ready
+          console.log(formValues)); // connect your login API here
       },
     });
+
+  const navigate = useNavigate();
+  const { setRole } = useData();
+
+  const login = (token, role) => {
+    localStorage.setItem("token", token);
+    setRole(role);
+    navigate("/home");
+  };
 
   // Theme logic (unchanged)
   const [styles, setStyles] = useState(true);
@@ -107,6 +120,15 @@ const Signin = () => {
                 Sign in
               </Button>
             </form>
+
+            <Button
+              type="button"
+              variant="bordered"
+              fullWidth
+              onPress={() => login("guest", "staff")}
+            >
+              Continue as guest
+            </Button>
             <div className="flex items-center gap-3">
               <Divider className="flex-1" />
               <span className="text-tiny text-default-400">

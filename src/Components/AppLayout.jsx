@@ -1,8 +1,8 @@
 import { useState } from "react";
-import SideBar from "../../Components/SideBar";
-import { useData } from "../../context/dataContext";
-import { useTheme } from "../../context/themeContext";
-import User from "../../UI/User";
+import SideBar from "./SideBar";
+import { useData } from "../context/DataContext";
+import { useTheme } from "../context/themeContext";
+import User from "../UI/User";
 
 export const panel =
   "rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900";
@@ -78,3 +78,4 @@ const AppLayout = ({ title, subtitle, action, modal, stats, children }) => {
 };
 
 export default AppLayout;
+  

@@ -1,11 +1,12 @@
 import { useState } from "react";
-import AppLayout from "./AppLayout";
-import DataTable, { Badge } from "./DataTable";
-import FormModal from "./FormModal";
-import ConfirmModal from "./ConfirmModal";
-import RowActions from "./RowActions";
+import AppLayout from "../../Components/AppLayout";
+import DataTable, { Badge } from "../../Components/DataTable";
+import FormModal from "../../Components/FormModal";
+import ConfirmModal from "../../Components/ConfirmModal";
+import RowActions from "../../Components/RowActions";
 import { useData } from "../../context/DataContext";
 import { customerSchema } from "../../schemas/forms";
+import { STATES } from "../../utilities/gst";
 import { formatCurrency } from "../../utilities/formatCurrency";
 
 const fields = [
@@ -13,6 +14,8 @@ const fields = [
   { name: "company", label: "Company name" },
   { name: "phone", label: "Phone", type: "tel" },
   { name: "email", label: "Email", type: "email" },
+  { name: "state", label: "State", options: STATES },
+  { name: "gstin", label: "GSTIN (optional)" },
   { name: "balance", label: "Opening balance (₹)", type: "number", initial: 0 },
 ];
 
@@ -22,7 +25,11 @@ const CustomersPage = () => {
   const [deleting, setDeleting] = useState(null);
 
   const saveCustomer = (values) =>
-    save("customers", { ...values, balance: Number(values.balance) });
+    save("customers", {
+      ...values,
+      gstin: values.gstin.trim().toUpperCase(),
+      balance: Number(values.balance),
+    });
 
   // Balance = opening balance + unpaid invoices
   const rows = customers.map((c) => {

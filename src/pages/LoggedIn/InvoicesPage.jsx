@@ -2,10 +2,10 @@ import { useState } from "react";
 import InvoiceFormModal from "../../Components/InvoiceFormModal";
 import ConfirmModal from "../../Components/ConfirmModal";
 import RowActions from "../../Components/RowActions";
-import { statusOf, useData } from "../../context/dataContext";
+import { statusOf, useData } from "../../context/DataContext";
 import InvoiceViewModal from "../../Components/InvoiceViewModal";
-import AppLayout, { muted } from "./AppLayout";
-import DataTable, { Badge } from "./DataTable";
+import AppLayout, { muted } from "../../Components/AppLayout";
+import DataTable, { Badge } from "../../Components/DataTable";
 import { formatCurrency } from "../../utilities/formatCurrency";
 
 const tone = { Paid: "good", Pending: "warn", Overdue: "bad" };

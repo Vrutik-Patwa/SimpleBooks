@@ -9,8 +9,8 @@ import {
 import SideBar from "../../Components/SideBar";
 import User from "../../UI/User";
 import { useTheme } from "../../context/themeContext";
-import { muted, panel } from "./AppLayout";
-import { statusOf, useData } from "../../context/dataContext";
+import { muted, panel } from "../../Components/AppLayout";
+import { statusOf, useData } from "../../context/DataContext";
 import { formatCurrency } from "../../utilities/formatCurrency";
 
 const userName = "there"; // replace with the logged-in user's name

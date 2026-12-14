@@ -1,35 +1,61 @@
-// import HomeLayout from "./pages/Home";
-import Customers from "./pages/Customers";
-import Home from "./pages/Home";
-import Invoicing from "./pages/Invoicing";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
 import { ThemeProvider } from "./context/themeContext";
+import { DataProvider } from "./context/DataContext";
+import ChatBot from "./Components/ChatBot";
+
+import PrivateRoute from "./routes/PrivateRoutes";
+import PublicRoute from "./routes/PublicRoute";
+
+// Public pages
 import Signin from "./pages/Signin";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Dashboard from "./pages/DashBoard";
 import Pricing from "./pages/Pricing";
 import Features from "./pages/Features";
-import Inventory from "./pages/Inventory";
-import SuppliersPage from "./pages/LoggedIn/SuppliersPage";
-import DashboardPage from "./pages/LoggedIn/DashBoardPage";
+import Customers from "./pages/Customers";
+import NotFound from "./pages/NotFound";
+
+// Private pages
 import HomePage from "./pages/LoggedIn/HomePage";
+import DashboardPage from "./pages/LoggedIn/DashBoardPage";
+import CustomersPage from "./pages/LoggedIn/CustomersPage";
 import InventoryPage from "./pages/LoggedIn/InventoryPage";
 import InvoicesPage from "./pages/LoggedIn/InvoicesPage";
-import { DataProvider } from "./context/dataContext";
+import SuppliersPage from "./pages/LoggedIn/SuppliersPage";
+import ProfilePage from "./pages/LoggedIn/ProfilePage";
+
+// Same URL, different page depending on login
+const CustomersRoute = () =>
+  localStorage.getItem("token") ? <CustomersPage /> : <Customers />;
+
 function App() {
   return (
     <ThemeProvider>
       <DataProvider>
-        <Routes>
-          <Route path="/home" element={<HomePage />} />
-          <Route path="/signin" element={<Signin />} />
-          <Route path="/invoicing" element={<InvoicesPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/pricing" element={<Pricing />} />
-          <Route path="/features" element={<Features />} />
-          <Route path="/customers" element={<Customers />} />
-          <Route path="/inventory" element={<InventoryPage />} />
-          <Route path="/suppliers" element={<SuppliersPage />} />
-        </Routes>
+        <BrowserRouter>
+          <Routes>
+            {/* Logged-out routes */}
+            <Route element={<PublicRoute />}>
+              <Route path="/signin" element={<Signin />} />
+              <Route path="/pricing" element={<Pricing />} />
+              <Route path="/features" element={<Features />} />
+            </Route>
+
+            {/* Logged-in routes */}
+            <Route element={<PrivateRoute />}>
+              <Route path="/home" element={<HomePage />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/inventory" element={<InventoryPage />} />
+              <Route path="/invoicing" element={<InvoicesPage />} />
+              <Route path="/suppliers" element={<SuppliersPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+            </Route>
+
+            <Route path="/customers" element={<CustomersRoute />} />
+            <Route path="/" element={<Navigate to="/home" replace />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+          <ChatBot />
+        </BrowserRouter>
       </DataProvider>
     </ThemeProvider>
   );
