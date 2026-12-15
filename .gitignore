@@ -23,7 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 
-src/pages/Invoicing_old.jsx
+client/src/pages/Invoicing_old.jsx
 
-src/Components/Invoice_old.jsx
-src/Components/content_invoice_old.jsx
+client/src/Components/Invoice_old.jsx
+client/src/Components/content_invoice_old.jsx

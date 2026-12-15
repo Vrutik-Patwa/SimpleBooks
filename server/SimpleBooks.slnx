@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SimpleBooks.Api.Tests/SimpleBooks.Api.Tests.csproj" />
+  <Project Path="SimpleBooks.Api/SimpleBooks.Api.csproj" />
+</Solution>

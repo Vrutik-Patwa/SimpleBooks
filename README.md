@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Vrutik-Patwa/SimpleBooks/actions/workflows/ci.yml/badge.svg)](https://github.com/Vrutik-Patwa/SimpleBooks/actions/workflows/ci.yml)
 
-Invoicing and bookkeeping for small Indian businesses. Make GST invoices with a UPI QR code, record payments, keep track of stock, see who owes you money and get a forecast of the coming months' sales. It's a React app that runs in your browser, in English or Hindi.
+Invoicing and bookkeeping for small Indian businesses. Make GST invoices with a UPI QR code, record payments, keep track of stock, see who owes you money and get a forecast of the coming months' sales. It's a React app that runs in your browser, in English or Hindi, and an ASP.NET Core backend is under way in [`server/`](server).
 
 ![Dashboard with the monthly sales chart, business insights and the sales forecast](docs/screenshots/dashboard.png)
 
@@ -12,7 +12,7 @@ You need a current [Node.js](https://nodejs.org) LTS: 26, 24.15 or newer, or 22.
 
 ```bash
 git clone https://github.com/Vrutik-Patwa/SimpleBooks.git
-cd SimpleBooks
+cd SimpleBooks/client
 npm install
 npm run dev
 ```
@@ -87,19 +87,20 @@ To start over, open **Profile** and choose **Reset demo data**.
 - [Formik](https://formik.org) and [Yup](https://github.com/jquense/yup) for forms and validation
 - [qrcode.react](https://github.com/zpao/qrcode.react) for the UPI QR code
 - [Vitest](https://vitest.dev) and [Testing Library](https://testing-library.com) for tests, ESLint for linting and GitHub Actions for CI
+- [ASP.NET Core](https://learn.microsoft.com/aspnet/core) on [.NET 10](https://dotnet.microsoft.com) for the server, tested with [xUnit](https://xunit.net)
 
 ## How it works
 
-- **One data layer.** All business data sits behind a single React context, [`DataContext`](src/context/DataContext.jsx), which saves it in the browser's localStorage. Pages only call its functions (`saveInvoice`, `addPayment`, `importRecords` and so on), so a real API can replace localStorage there without rewriting the pages.
+- **One data layer.** All business data sits behind a single React context, [`DataContext`](client/src/context/DataContext.jsx), which saves it in the browser's localStorage. Pages only call its functions (`saveInvoice`, `addPayment`, `importRecords` and so on), so a real API can replace localStorage there without rewriting the pages.
 - **Roles are checked where data changes.** The context itself refuses edits a staff member isn't allowed to make, so hiding a button is not the only protection.
-- **Business logic is plain JavaScript.** GST, payments, CSV import and export, the forecast and the insights live in [`src/utilities`](src/utilities) as functions with no React in them, which keeps them easy to test.
-- **Translations without a library.** `t("Record payment")` looks up the English text in one Hindi dictionary, [`hi.js`](src/i18n/hi.js), and fills in placeholders such as `{amount}`. Switching language re-renders the whole app, so no screen keeps old text. A test reads every `t()` call in the source and fails when a translation is missing or no longer used.
+- **Business logic is plain JavaScript.** GST, payments, CSV import and export, the forecast and the insights live in [`client/src/utilities`](client/src/utilities) as functions with no React in them, which keeps them easy to test.
+- **Translations without a library.** `t("Record payment")` looks up the English text in one Hindi dictionary, [`hi.js`](client/src/i18n/hi.js), and fills in placeholders such as `{amount}`. Switching language re-renders the whole app, so no screen keeps old text. A test reads every `t()` call in the source and fails when a translation is missing or no longer used.
 - **Passwords are never stored.** Accounts keep only a salted PBKDF2 hash (SHA-256, 100,000 iterations), made with the browser's Web Crypto API.
 - **CSV exports are safe to open.** Text that starts like a formula (`=`, `+`, `-` or `@`) gets a leading quote so Excel doesn't run it, and importing the file removes the quote again. Files start with a byte-order mark so Excel reads the ₹ sign correctly.
 
 ## Limitations
 
-This is a frontend project without a server, so:
+The app doesn't use the server yet, so:
 
 - Data lives in one browser. It isn't shared between devices or people, and clearing the site's data deletes it (the backup download helps).
 - Accounts and roles are checked in the browser, which a determined user can get around. A backend would need to enforce them.
@@ -111,7 +112,7 @@ This is a frontend project without a server, so:
 
 ## Configuration
 
-Everything works without configuration. To use real Google sign-in or Stripe, copy [`.env.example`](.env.example) to `.env.local`, fill in the values it describes and restart `npm run dev`.
+Everything works without configuration. To use real Google sign-in or Stripe, copy [`client/.env.example`](client/.env.example) to `client/.env.local`, fill in the values it describes and restart `npm run dev`.
 
 | Variable | What it does |
 | --- | --- |
@@ -120,6 +121,8 @@ Everything works without configuration. To use real Google sign-in or Stripe, co
 | `VITE_STRIPE_PORTAL` | Optional customer portal link, so subscribers can change or cancel their plan |
 
 ## Scripts
+
+Run these in `client/`.
 
 | Command | What it does |
 | --- | --- |
@@ -130,42 +133,58 @@ Everything works without configuration. To use real Google sign-in or Stripe, co
 | `npm run build` | Builds the production site into `dist/` |
 | `npm run preview` | Serves the production build locally |
 
+## Server
+
+[`server/`](server) is an ASP.NET Core minimal API on .NET 10. It will take over saving the data from the browser, and for now it has a health check. To run it, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then:
+
+```bash
+cd server
+dotnet run --project SimpleBooks.Api
+```
+
+It listens on http://localhost:5080, and http://localhost:5080/api/health answers `Healthy`. While the client's dev server is running too, it passes requests for `/api` on to the server, so http://localhost:5173/api/health works as well. Run `dotnet test` in `server/` for the server's tests.
+
 ## Tests
 
-[GitHub Actions](.github/workflows/ci.yml) runs the linter, the tests and the production build on every push and pull request.
+[GitHub Actions](.github/workflows/ci.yml) runs the client's linter, tests and production build, and builds and tests the server, on every push and pull request.
 
 The unit tests cover the logic where a mistake costs money or loses data:
 
-- [`gst.test.js`](src/utilities/gst.test.js): CGST and SGST against IGST, splitting an odd paisa, rounding, quantities typed as text and products without a rate
-- [`payments.test.js`](src/utilities/payments.test.js): adding up part payments to the paisa, moving invoices saved before part payments existed, and customer statements with a running balance
-- [`amountInWords.test.js`](src/utilities/amountInWords.test.js): amounts in words in English and Hindi, grouped in lakhs and crores, with paise
-- [`invoiceCsv.test.js`](src/utilities/invoiceCsv.test.js): grouping rows into invoices, recalculating totals, Indian date formats, rejecting a whole invoice when one of its rows is wrong, and exporting then importing again
-- [`csv.test.js`](src/utilities/csv.test.js): quoted cells, Excel's byte-order mark, the formula guard, error messages with row numbers and round trips
-- [`forecast.test.js`](src/utilities/forecast.test.js): the trend line, months before the first invoice, the already-billed floor, the likely range and how much of each product to order
-- [`formatCurrency.test.js`](src/utilities/formatCurrency.test.js): Indian digit grouping, such as ₹12,34,567.50
-- [`DataContext.test.js`](src/context/DataContext.test.js): when an invoice is paid, part paid, pending or overdue
-- [`hi.test.js`](src/i18n/hi.test.js): every text the app shows has a Hindi translation with the same placeholders
+- [`gst.test.js`](client/src/utilities/gst.test.js): CGST and SGST against IGST, splitting an odd paisa, rounding, quantities typed as text and products without a rate
+- [`payments.test.js`](client/src/utilities/payments.test.js): adding up part payments to the paisa, moving invoices saved before part payments existed, and customer statements with a running balance
+- [`amountInWords.test.js`](client/src/utilities/amountInWords.test.js): amounts in words in English and Hindi, grouped in lakhs and crores, with paise
+- [`invoiceCsv.test.js`](client/src/utilities/invoiceCsv.test.js): grouping rows into invoices, recalculating totals, Indian date formats, rejecting a whole invoice when one of its rows is wrong, and exporting then importing again
+- [`csv.test.js`](client/src/utilities/csv.test.js): quoted cells, Excel's byte-order mark, the formula guard, error messages with row numbers and round trips
+- [`forecast.test.js`](client/src/utilities/forecast.test.js): the trend line, months before the first invoice, the already-billed floor, the likely range and how much of each product to order
+- [`formatCurrency.test.js`](client/src/utilities/formatCurrency.test.js): Indian digit grouping, such as ₹12,34,567.50
+- [`DataContext.test.js`](client/src/context/DataContext.test.js): when an invoice is paid, part paid, pending or overdue
+- [`hi.test.js`](client/src/i18n/hi.test.js): every text the app shows has a Hindi translation with the same placeholders
 
-The UI tests in [`src/test`](src/test) render the whole app with [Testing Library](https://testing-library.com) and use it the way a person would:
+The UI tests in [`client/src/test`](client/src/test) render the whole app with [Testing Library](https://testing-library.com) and use it the way a person would:
 
-- [`signIn.test.jsx`](src/test/signIn.test.jsx): guest sign-in, required fields, signing up, a wrong password and a second account with the same email
-- [`invoices.test.jsx`](src/test/invoices.test.jsx): the new invoice form's checks, GST and stock; recording part and full payments; staff seeing payments but not changing them
-- [`language.test.jsx`](src/test/language.test.jsx): switching to Hindi and back, and no missing Hindi translation on any page or in the main dialogs
+- [`signIn.test.jsx`](client/src/test/signIn.test.jsx): guest sign-in, required fields, signing up, a wrong password and a second account with the same email
+- [`invoices.test.jsx`](client/src/test/invoices.test.jsx): the new invoice form's checks, GST and stock; recording part and full payments; staff seeing payments but not changing them
+- [`language.test.jsx`](client/src/test/language.test.jsx): switching to Hindi and back, and no missing Hindi translation on any page or in the main dialogs
+
+On the server, [`HealthTests.cs`](server/SimpleBooks.Api.Tests/HealthTests.cs) starts the API in memory and checks that the health check answers.
 
 ## Project structure
 
 ```text
-src/
-  pages/            Public pages: home, features, pricing, sign in and sign up
-  pages/LoggedIn/   Signed-in pages: dashboard, invoices, inventory, customers, suppliers, profile, pricing
-  Components/       Forms, tables, modals and dashboard widgets
-  context/          DataContext (business data, roles, saving) and the theme
-  routes/           Route guards, layouts, accounts and sign-in
-  utilities/        GST, payments, amounts in words, CSV, forecast, insights and Stripe, with their tests
-  schemas/          Yup validation for the forms
-  i18n/             The Hindi translations and t(), which picks the language
-  test/             UI tests and their setup
-docs/screenshots/   Images used in this README
+client/                    The React app
+  src/pages/               Public pages: home, features, pricing, sign in and sign up
+  src/pages/LoggedIn/      Signed-in pages: dashboard, invoices, inventory, customers, suppliers, profile, pricing
+  src/Components/          Forms, tables, modals and dashboard widgets
+  src/context/             DataContext (business data, roles, saving) and the theme
+  src/routes/              Route guards, layouts, accounts and sign-in
+  src/utilities/           GST, payments, amounts in words, CSV, forecast, insights and Stripe, with their tests
+  src/schemas/             Yup validation for the forms
+  src/i18n/                The Hindi translations and t(), which picks the language
+  src/test/                UI tests and their setup
+server/                    The ASP.NET Core API
+  SimpleBooks.Api/         The API: Program.cs, its settings and routes
+  SimpleBooks.Api.Tests/   xUnit tests that run the API in memory
+docs/screenshots/          Images used in this README
 ```
 
 ## Author
