@@ -70,7 +70,6 @@ const keysFromData = [
   "HSN code (optional)",
   "Quantity in stock",
   "Low stock alert at",
-  "Your changes could not be saved in this browser.",
 ];
 
 const placeholders = (text) => (text.match(/\{\w+\}/g) ?? []).sort();

@@ -42,7 +42,7 @@ const AppLayout = ({ title, subtitle, action, modal, stats, children }) => {
               role="alert"
               className="rounded-lg bg-rose-100 px-4 py-3 text-sm text-rose-800 dark:bg-rose-950 dark:text-rose-300"
             >
-              {t(error)}
+              {error}
             </p>
           )}
 

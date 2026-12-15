@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { currentUserName } from "../routes/auth";
+import { useSession } from "../context/SessionContext";
 import { t } from "../i18n";
 
 const initials = (name) =>
@@ -21,7 +21,8 @@ export const Initials = ({ name, className = "" }) => (
 );
 
 const User = () => {
-  const name = currentUserName();
+  const { user } = useSession();
+  const name = user?.name ?? "User";
 
   return (
     <Link

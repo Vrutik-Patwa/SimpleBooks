@@ -14,7 +14,7 @@ import { t } from "../../i18n";
 import { formatCurrency } from "../../utilities/formatCurrency";
 import { formatDate } from "../../utilities/formatDate";
 import { balanceOf } from "../../utilities/payments";
-import { currentUserName } from "../../routes/auth";
+import { useSession } from "../../context/SessionContext";
 
 const shortcuts = () => [
   {
@@ -54,7 +54,8 @@ const HomePage = () => {
   const { theme } = useTheme();
   const [done, setDone] = useState([]);
   const { invoices, products, suppliers } = useData();
-  const firstName = currentUserName().split(" ")[0];
+  const { user } = useSession();
+  const firstName = (user?.name ?? "").split(" ")[0];
 
   // Built from your data
   const tasks = [

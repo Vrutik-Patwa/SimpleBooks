@@ -2,7 +2,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { renderApp } from "./renderApp";
+import { renderApp, signOut } from "./renderApp";
 
 const form = () => within(document.querySelector("form"));
 
@@ -28,8 +28,9 @@ describe("Signing in", () => {
     const user = userEvent.setup();
     renderApp("/signup");
 
-    await user.type(await screen.findByLabelText("Email"), "asha.traders@example.com");
-    await user.type(screen.getByLabelText("Password"), "Secret1");
+    await user.type(await screen.findByLabelText("Company name"), "Asha Traders");
+    await user.type(screen.getByLabelText("Email"), "asha.traders@example.com");
+    await user.type(screen.getByLabelText("Password"), "Secret12");
     await user.type(screen.getByLabelText("Phone number"), "9876543210");
     await user.click(screen.getByRole("checkbox", { name: /terms of service/ }));
     await user.click(screen.getByRole("button", { name: "Start free trial" }));
@@ -40,12 +41,12 @@ describe("Signing in", () => {
     await user.click(screen.getAllByRole("button", { name: "Log out" })[0]);
     await screen.findByRole("heading", { name: "Welcome back" });
     await user.type(form().getByLabelText("Email"), "asha.traders@example.com");
-    await user.type(form().getByLabelText("Password"), "Secret2");
+    await user.type(form().getByLabelText("Password"), "Secret34");
     await user.click(form().getByRole("button", { name: "Sign in" }));
     expect(await form().findByRole("alert")).toHaveTextContent("Wrong email or password");
 
     await user.clear(form().getByLabelText("Password"));
-    await user.type(form().getByLabelText("Password"), "Secret1");
+    await user.type(form().getByLabelText("Password"), "Secret12");
     await user.click(form().getByRole("button", { name: "Sign in" }));
     expect(
       await screen.findByRole("heading", { level: 1, name: /, Asha$/ }),
@@ -55,8 +56,9 @@ describe("Signing in", () => {
   it("won't create a second account with the same email", async () => {
     const user = userEvent.setup();
     const signUp = async () => {
-      await user.type(await screen.findByLabelText("Email"), "asha@example.com");
-      await user.type(screen.getByLabelText("Password"), "Secret1");
+      await user.type(await screen.findByLabelText("Company name"), "Asha Stores");
+      await user.type(screen.getByLabelText("Email"), "asha@example.com");
+      await user.type(screen.getByLabelText("Password"), "Secret12");
       await user.type(screen.getByLabelText("Phone number"), "9876543210");
       await user.click(screen.getByRole("checkbox", { name: /terms of service/ }));
       await user.click(screen.getByRole("button", { name: "Start free trial" }));
@@ -66,7 +68,7 @@ describe("Signing in", () => {
     await signUp();
     await screen.findByRole("heading", { name: "To do today" });
     unmount();
-    localStorage.removeItem("token");
+    signOut();
 
     renderApp("/signup");
     await signUp();

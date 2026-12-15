@@ -1,9 +1,136 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
+using SimpleBooks.Api.Assistant;
+using SimpleBooks.Api.Auth;
+using SimpleBooks.Api.Businesses;
+using SimpleBooks.Api.Customers;
+using SimpleBooks.Api.Data;
+using SimpleBooks.Api.Domain;
+using SimpleBooks.Api.Emails;
+using SimpleBooks.Api.Imports;
+using SimpleBooks.Api.Invoices;
+using SimpleBooks.Api.Products;
+using SimpleBooks.Api.Staff;
+using SimpleBooks.Api.Suppliers;
+
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddHealthChecks();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentBusiness, CurrentBusiness>();
+
+// Read when the first DbContext is made, so tests can point it at their own database
+builder.Services.AddDbContext<AppDbContext>((services, options) =>
+    AppDbContext.Configure(
+        options,
+        services.GetRequiredService<IConfiguration>().GetConnectionString("SimpleBooks")
+            ?? throw new InvalidOperationException(
+                "Set ConnectionStrings__SimpleBooks to a PostgreSQL connection string.")));
+
+builder.Services
+    .AddIdentityCore<User>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = Passwords.MinLength;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = Passwords.Lockout;
+        options.Tokens.PasswordResetTokenProvider = PasswordResetEndpoints.TokenProvider;
+    })
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddSignInManager()
+    .AddClaimsPrincipalFactory<UserClaimsFactory>()
+    .AddTokenProvider<InviteTokenProvider>(Invites.TokenProvider)
+    .AddTokenProvider<PasswordResetTokenProvider>(PasswordResetEndpoints.TokenProvider);
+
+builder.Services.AddEmails(builder.Configuration, builder.Environment);
+builder.Services.AddScoped<InviteMailer>();
+builder.Services.AddAssistant(builder.Configuration);
+
+var authentication = builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme);
+authentication.AddIdentityCookies();
+authentication.AddExternalProviders(builder.Configuration);
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "simplebooks";
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.ExpireTimeSpan = TimeSpan.FromDays(14);
+    options.SlidingExpiration = true;
+    // An API answers with a status code instead of redirecting to a sign-in page
+    options.Events.OnRedirectToLogin = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
+
+// A changed role reaches the person's signed-in session within a minute
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Policies.Admin, policy => policy.RequireRole(Roles.Admin));
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(RateLimits.Auth, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = context.RequestServices.GetRequiredService<IConfiguration>()
+                .GetValue("RateLimits:AuthPerMinute", 10),
+            Window = TimeSpan.FromMinutes(1),
+        }));
+});
+
+builder.Services.AddScoped<GuestAccounts>();
+builder.Services.AddSingleton<GuestCleanup>();
+builder.Services.AddHostedService(services => services.GetRequiredService<GuestCleanup>());
+
+builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
+builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+if (app.Environment.IsDevelopment())
+{
+    await using (var scope = app.Services.CreateAsyncScope())
+    {
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    }
+
+    // API docs to try the endpoints in a browser, at /scalar, without Scalar's promotions or telemetry
+    app.MapOpenApi();
+    app.MapScalarApiReference(options => options
+        .WithTitle("SimpleBooks API")
+        .HideDeveloperTools()
+        .DisableAgent()
+        .DisableTelemetry());
+}
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
 app.MapHealthChecks("/api/health");
+app.MapAuthEndpoints();
+app.MapPasswordResetEndpoints();
+app.MapExternalLoginEndpoints();
+app.MapStaffEndpoints();
+app.MapBusinessEndpoints();
+app.MapCustomerEndpoints();
+app.MapSupplierEndpoints();
+app.MapProductEndpoints();
+app.MapInvoiceEndpoints();
+app.MapImportEndpoints();
+app.MapAssistantEndpoints();
 
 app.Run();

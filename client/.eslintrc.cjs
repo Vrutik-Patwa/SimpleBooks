@@ -20,7 +20,15 @@ module.exports = {
       // The context files also export their hooks and helpers
       {
         allowConstantExport: true,
-        allowExportNames: ['useData', 'useTheme', 'useLanguage', 'statusOf', 'today'],
+        allowExportNames: [
+          'useData',
+          'useTheme',
+          'useLanguage',
+          'useSession',
+          'useLogOut',
+          'statusOf',
+          'today',
+        ],
       },
     ],
   },

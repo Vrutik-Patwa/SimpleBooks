@@ -63,6 +63,17 @@ export const customerSchema = yup.object({
   balance: amount,
 });
 
+// Someone an admin adds to the team. Without a password, they get an invite link instead.
+export const staffSchema = yup.object({
+  name: name(() => t("Name is required")),
+  email: email.required(() => t("Email is required")),
+  role: yup.string().oneOf(["admin", "staff"]),
+  password: yup.string().matches(/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}$/, {
+    message: () => t("At least 8 characters, with a capital letter, a small letter and a number"),
+    excludeEmptyString: true,
+  }),
+});
+
 export const supplierSchema = yup.object({
   name: name(() => t("Supplier name is required")),
   contact: yup.string().trim(),

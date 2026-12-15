@@ -17,18 +17,22 @@ import { EyeSlashFilledIcon } from "../Icons/EyeSlashFilledIcon";
 import { MailIcon } from "../Icons/MailIcon";
 import { countries } from "./Countries";
 import { useFormik } from "formik";
-import { signUp, useEnterApp } from "../routes/accounts";
+import { useSession } from "../context/SessionContext";
 import { t } from "../i18n";
 import { fieldState } from "../utilities/fieldState";
-import SocialSignIn from "./SocialSignIn";
 import GuestSignIn from "./GuestSignIn";
+import SocialSignIn from "./SocialSignIn";
+
+// The server's names for the company and phone fields
+const formField = { businessName: "company", phone: "number" };
 
 const Login = () => {
+  const { signUp } = useSession();
   const [isVisible, setIsVisible] = useState(false);
-  const enter = useEnterApp();
 
   const formik = useFormik({
     initialValues: {
+      company: "",
       email: "",
       password: "",
       country: "in",
@@ -36,17 +40,14 @@ const Login = () => {
       terms: false,
     },
     validationSchema: loginSchema,
-    onSubmit: async (
-      { email, password, country, number },
-      { setFieldError, setStatus }
-    ) => {
+    onSubmit: async ({ company, email, password, number }, { setFieldError, setStatus }) => {
       setStatus(null);
       try {
-        await signUp({ email, password, country, phone: number });
-        enter();
+        await signUp({ businessName: company, email, password, phone: number });
       } catch (problem) {
-        if (problem.field) setFieldError(problem.field, problem.message);
-        else setStatus(problem.message);
+        const fields = Object.entries(problem.fields ?? {});
+        fields.forEach(([field, message]) => setFieldError(formField[field] ?? field, message));
+        if (fields.length === 0) setStatus(problem.message);
       }
     },
   });
@@ -79,6 +80,21 @@ const Login = () => {
             className="flex flex-col gap-4"
           >
             <Input
+              id="company"
+              name="company"
+              label={t("Company name")}
+              placeholder={t("Your business, as on your invoices")}
+              description={t("You'll be its admin, and can add your staff after signing up.")}
+              variant="bordered"
+              autoComplete="organization"
+              isRequired
+              value={values.company}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              {...fieldState(formik, "company")}
+            />
+
+            <Input
               id="email"
               name="email"
               type="email"
@@ -105,7 +121,7 @@ const Login = () => {
               label={t("Password")}
               placeholder={t("Enter your password")}
               description={t(
-                "At least 5 characters, with a capital letter, a small letter and a number",
+                "At least 8 characters, with a capital letter, a small letter and a number",
               )}
               variant="bordered"
               autoComplete="new-password"

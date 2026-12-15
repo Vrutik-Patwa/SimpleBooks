@@ -10,6 +10,7 @@ import {
 import { ThemeProvider } from "./context/themeContext";
 import { DataProvider, useData } from "./context/DataContext";
 import { LanguageProvider } from "./context/LanguageContext";
+import { SessionProvider, useSession } from "./context/SessionContext";
 import { t } from "./i18n";
 import ErrorBoundary from "./Components/ErrorBoundary";
 import PublicLayout from "./routes/PublicLayout";
@@ -17,7 +18,6 @@ import SidebarLayout from "./routes/SidebarLayout";
 
 import PrivateRoute from "./routes/PrivateRoutes";
 import PublicRoute from "./routes/PublicRoute";
-import { isAuthed } from "./routes/auth";
 
 // Pages load the first time they are opened, so the first visit downloads less
 const ChatBot = lazy(() => import("./Components/ChatBot"));
@@ -25,6 +25,9 @@ const ChatBot = lazy(() => import("./Components/ChatBot"));
 // Logged-out pages
 const Signin = lazy(() => import("./pages/Signin"));
 const Signup = lazy(() => import("./pages/Signup"));
+const CompleteSignup = lazy(() => import("./pages/CompleteSignup"));
+const Join = lazy(() => import("./pages/Join"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Pricing = lazy(() => import("./pages/Pricing"));
 const Features = lazy(() => import("./pages/Features"));
 const Home = lazy(() => import("./pages/Home"));
@@ -55,6 +58,9 @@ const guestPreview = (Page) => {
 
 const GuestSignin = guestPreview(Signin);
 const GuestSignup = guestPreview(Signup);
+const GuestCompleteSignup = guestPreview(CompleteSignup);
+const GuestJoin = guestPreview(Join);
+const GuestResetPassword = guestPreview(ResetPassword);
 const GuestHome = guestPreview(Home);
 const GuestInventory = guestPreview(Inventory);
 const GuestInvoicing = guestPreview(Invoicing);
@@ -62,10 +68,11 @@ const GuestCustomers = guestPreview(Customers);
 const GuestPricing = guestPreview(Pricing);
 const GuestFeatures = guestPreview(Features);
 
-// Same URL, different page. Location is read so login/logout navigation picks again.
+// Same URL, different page, once the server has said whether anyone is signed in
 const GuestOrUser = ({ guest, user }) => {
-  useLocation();
-  return isAuthed() ? user : guest;
+  const session = useSession();
+  if (session.loading) return null;
+  return session.user ? user : guest;
 };
 
 const AdminOnly = ({ children }) =>
@@ -82,6 +89,9 @@ const titles = {
   "/profile": "Profile",
   "/signin": "Sign in",
   "/signup": "Sign up",
+  "/signup/company": "Sign up",
+  "/join": "Join",
+  "/reset-password": "Reset your password",
   "/pricing": "Pricing",
   "/features": "Features",
 };
@@ -101,6 +111,9 @@ const AppRoutes = () => {
           <Route element={<PublicRoute />}>
             <Route path="/signin" element={<GuestSignin />} />
             <Route path="/signup" element={<GuestSignup />} />
+            <Route path="/signup/company" element={<GuestCompleteSignup />} />
+            <Route path="/join" element={<GuestJoin />} />
+            <Route path="/reset-password" element={<GuestResetPassword />} />
             <Route path="/features" element={<GuestFeatures />} />
           </Route>
 
@@ -181,13 +194,15 @@ const AppRoutes = () => {
 function App() {
   return (
     <ThemeProvider>
-      <DataProvider>
-        <LanguageProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
-        </LanguageProvider>
-      </DataProvider>
+      <SessionProvider>
+        <DataProvider>
+          <LanguageProvider>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </LanguageProvider>
+        </DataProvider>
+      </SessionProvider>
     </ThemeProvider>
   );
 }

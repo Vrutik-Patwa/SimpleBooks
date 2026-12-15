@@ -20,7 +20,16 @@ const dues = ({ customers, invoices }) =>
     .map((c) => ({ ...c, due: customerDue(c, invoices) }))
     .sort((a, b) => b.due - a.due);
 
-// Read-only keyword matching. Later, replace with a call to your API, which talks to the AI model.
+// Under an answer or insights from these rules, after the server couldn't get Gemini's. Nothing
+// when AI answers simply aren't set up, since then the rules are the assistant.
+export const fallbackNote = (problem) =>
+  problem.status === 503
+    ? null
+    : problem.status === 429
+      ? t("Today's AI answers are used up, so this comes from SimpleBooks' own rules.")
+      : t("The AI assistant isn't answering right now, so this comes from SimpleBooks' own rules.");
+
+// Keyword matching, for when Gemini can't answer
 export const askAssistant = async (question, data) => {
   const q = question.toLowerCase();
   const { products, suppliers, invoices } = data;

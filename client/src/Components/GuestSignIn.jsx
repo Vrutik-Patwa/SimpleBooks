@@ -1,14 +1,20 @@
+import { useState } from "react";
 import { Button, Divider } from "@nextui-org/react";
-import { saveSession } from "../routes/auth";
-import { useEnterApp } from "../routes/accounts";
+import { useSession } from "../context/SessionContext";
 import { t } from "../i18n";
 
+// Each guest gets their own copy of the sample shop on the server
 const GuestSignIn = () => {
-  const enter = useEnterApp();
+  const { guest } = useSession();
+  const [error, setError] = useState("");
 
-  const asGuest = (role, name) => {
-    saveSession("guest", name);
-    enter(role);
+  const asGuest = async (role) => {
+    setError("");
+    try {
+      await guest(role);
+    } catch (problem) {
+      setError(problem.message);
+    }
   };
 
   return (
@@ -19,21 +25,18 @@ const GuestSignIn = () => {
         <Divider className="flex-1" />
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Button
-          type="button"
-          variant="bordered"
-          onPress={() => asGuest("staff", "Guest User")}
-        >
+        <Button type="button" variant="bordered" onPress={() => asGuest("staff")}>
           {t("Guest user")}
         </Button>
-        <Button
-          type="button"
-          variant="bordered"
-          onPress={() => asGuest("admin", "Guest Admin")}
-        >
+        <Button type="button" variant="bordered" onPress={() => asGuest("admin")}>
           {t("Guest admin")}
         </Button>
       </div>
+      {error && (
+        <p role="alert" className="text-small text-danger">
+          {error}
+        </p>
+      )}
     </>
   );
 };

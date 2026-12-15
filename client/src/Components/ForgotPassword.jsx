@@ -9,136 +9,95 @@ import {
   ModalFooter,
   ModalHeader,
 } from "@nextui-org/react";
-import { findAccount, resetPassword } from "../routes/accounts";
+import { api } from "../api";
 import { t } from "../i18n";
-import { emailSchema, newPasswordSchema } from "../schemas/login";
+import { emailSchema } from "../schemas/login";
 import { fieldState } from "../utilities/fieldState";
 
-const ResetSteps = ({ initialEmail, onCancel, onDone }) => {
-  const [email, setEmail] = useState(null);
-
-  const find = useFormik({
-    initialValues: { email: initialEmail },
+// "Forgot password?" on the sign-in page. The server emails a link for choosing a new password, and
+// answers the same whether or not the email has an account, so the app can't say which it was.
+const ForgotPassword = ({ isOpen, email, onClose }) => {
+  const [sentTo, setSentTo] = useState(null);
+  const formik = useFormik({
+    initialValues: { email },
+    enableReinitialize: true,
     validationSchema: emailSchema,
-    onSubmit: (values, { setFieldError }) => {
-      if (findAccount(values.email)) setEmail(values.email.trim());
-      else setFieldError("email", t("No account uses this email"));
-    },
-  });
-
-  const choose = useFormik({
-    initialValues: { password: "", confirm: "" },
-    validationSchema: newPasswordSchema,
-    onSubmit: async (values, { setStatus }) => {
+    onSubmit: async (values, { setFieldError, setStatus }) => {
+      setStatus(null);
       try {
-        await resetPassword(email, values.password);
-        onDone(email);
+        await api.forgotPassword(values.email.trim());
+        setSentTo(values.email.trim());
       } catch (problem) {
-        setStatus(problem.message);
+        if (problem.fields?.email) setFieldError("email", problem.fields.email);
+        else setStatus(problem.message);
       }
     },
   });
 
-  const cancel = (
-    <Button variant="light" onPress={onCancel}>
-      {t("Cancel")}
-    </Button>
-  );
-
-  if (!email) {
-    return (
-      <form onSubmit={find.handleSubmit} noValidate>
-        <ModalHeader>{t("Reset your password")}</ModalHeader>
-        <ModalBody>
-          <p className="text-small text-default-500">
-            {t("Enter the email you signed up with.")}
-          </p>
-          <Input
-            autoFocus
-            name="email"
-            type="email"
-            label={t("Email")}
-            variant="bordered"
-            autoComplete="username"
-            value={find.values.email}
-            onChange={find.handleChange}
-            onBlur={find.handleBlur}
-            {...fieldState(find, "email")}
-          />
-        </ModalBody>
-        <ModalFooter>
-          {cancel}
-          <Button type="submit" color="primary">
-            {t("Continue")}
-          </Button>
-        </ModalFooter>
-      </form>
-    );
-  }
+  const close = () => {
+    setSentTo(null);
+    formik.resetForm();
+    onClose();
+  };
 
   return (
-    <form onSubmit={choose.handleSubmit} noValidate>
-      <ModalHeader>{t("Choose a new password")}</ModalHeader>
-      <ModalBody>
-        <p className="text-small text-default-500">
-          {t(
-            "For {email}. There's no email server in this demo, so you can set it here instead of through an emailed link.",
-            { email },
-          )}
-        </p>
-        <Input
-          autoFocus
-          name="password"
-          type="password"
-          label={t("New password")}
-          description={t(
-            "At least 5 characters, with a capital letter, a small letter and a number",
-          )}
-          variant="bordered"
-          autoComplete="new-password"
-          value={choose.values.password}
-          onChange={choose.handleChange}
-          onBlur={choose.handleBlur}
-          {...fieldState(choose, "password")}
-        />
-        <Input
-          name="confirm"
-          type="password"
-          label={t("Confirm new password")}
-          variant="bordered"
-          autoComplete="new-password"
-          value={choose.values.confirm}
-          onChange={choose.handleChange}
-          onBlur={choose.handleBlur}
-          {...fieldState(choose, "confirm")}
-        />
-        {choose.status && (
-          <p role="alert" className="text-small text-danger">
-            {choose.status}
-          </p>
+    <Modal isOpen={isOpen} onClose={close} placement="center" className="text-foreground">
+      <ModalContent>
+        {sentTo ? (
+          <>
+            <ModalHeader>{t("Check your email")}</ModalHeader>
+            <ModalBody>
+              <p role="status" className="text-small text-default-500">
+                {t(
+                  "If {email} has a SimpleBooks account, we've emailed it a link to choose a new password. The link works for 2 hours.",
+                  { email: sentTo },
+                )}
+              </p>
+            </ModalBody>
+            <ModalFooter>
+              <Button color="primary" onPress={close}>
+                {t("Done")}
+              </Button>
+            </ModalFooter>
+          </>
+        ) : (
+          <form onSubmit={formik.handleSubmit} noValidate>
+            <ModalHeader>{t("Reset your password")}</ModalHeader>
+            <ModalBody>
+              <p className="text-small text-default-500">
+                {t("Enter the email you sign in with, and we'll email you a link to choose a new password.")}
+              </p>
+              <Input
+                autoFocus
+                name="email"
+                type="email"
+                label={t("Email")}
+                variant="bordered"
+                autoComplete="username"
+                value={formik.values.email}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                {...fieldState(formik, "email")}
+              />
+              {formik.status && (
+                <p role="alert" className="text-small text-danger">
+                  {formik.status}
+                </p>
+              )}
+            </ModalBody>
+            <ModalFooter>
+              <Button variant="light" onPress={close}>
+                {t("Cancel")}
+              </Button>
+              <Button type="submit" color="primary" isLoading={formik.isSubmitting}>
+                {t("Send link")}
+              </Button>
+            </ModalFooter>
+          </form>
         )}
-      </ModalBody>
-      <ModalFooter>
-        {cancel}
-        <Button type="submit" color="primary" isLoading={choose.isSubmitting}>
-          {t("Save password")}
-        </Button>
-      </ModalFooter>
-    </form>
+      </ModalContent>
+    </Modal>
   );
 };
-
-const ForgotPassword = ({ isOpen, email, onClose, onDone }) => (
-  <Modal
-    isOpen={isOpen}
-    onClose={onClose}
-    placement="center"
-    className="text-foreground"
-  >
-    <ModalContent>
-      <ResetSteps initialEmail={email} onCancel={onClose} onDone={onDone} />
-    </ModalContent>
-  </Modal>
-);
 
 export default ForgotPassword;

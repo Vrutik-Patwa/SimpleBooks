@@ -6,7 +6,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': 'http://localhost:5080',
+      // The server builds the Google, X and GitHub callback URLs from the host it's asked for,
+      // so it has to stay the app's address
+      '/api': { target: 'http://localhost:5080', changeOrigin: false },
     },
   },
   test: {

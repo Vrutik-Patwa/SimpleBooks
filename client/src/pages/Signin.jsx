@@ -4,20 +4,29 @@ import { useFormik } from "formik";
 import { MailIcon } from "../Icons/MailIcon";
 import { EyeFilledIcon } from "../Icons/EyeFilledIcon";
 import { EyeSlashFilledIcon } from "../Icons/EyeSlashFilledIcon";
-import { Link as RouterLink } from "react-router-dom";
-import { signIn, useEnterApp } from "../routes/accounts";
+import { Link as RouterLink, useSearchParams } from "react-router-dom";
+import { useSession } from "../context/SessionContext";
 import { signInSchema } from "../schemas/login";
 import { t } from "../i18n";
 import { fieldState } from "../utilities/fieldState";
-import SocialSignIn from "../Components/SocialSignIn";
-import GuestSignIn from "../Components/GuestSignIn";
 import ForgotPassword from "../Components/ForgotPassword";
+import GuestSignIn from "../Components/GuestSignIn";
+import SocialSignIn from "../Components/SocialSignIn";
+
+// Why the server sent someone back here after Google, X or GitHub
+const externalProblem = (code) =>
+  ({
+    external: t("Couldn't sign you in with that account. Try again."),
+    "email-taken": t("An account with this email already exists. Sign in with your password."),
+    locked: t("Too many wrong passwords. Try again in 5 minutes."),
+  })[code] ?? "";
 
 const Signin = () => {
-  const enter = useEnterApp();
+  const { signIn } = useSession();
+  const [searchParams] = useSearchParams();
   const [isVisible, setIsVisible] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const [message, setMessage] = useState(null);
+  const [error, setError] = useState(() => externalProblem(searchParams.get("error")));
 
   const formik = useFormik({
     initialValues: {
@@ -26,12 +35,11 @@ const Signin = () => {
     },
     validationSchema: signInSchema,
     onSubmit: async ({ email, password }) => {
-      setMessage(null);
+      setError("");
       try {
         await signIn(email, password);
-        enter();
       } catch (problem) {
-        setMessage({ error: true, text: problem.message });
+        setError(problem.message);
       }
     },
   });
@@ -43,12 +51,6 @@ const Signin = () => {
     handleSubmit,
     setFieldValue,
   } = formik;
-
-  const passwordChanged = (email) => {
-    setResetting(false);
-    formik.resetForm({ values: { email, password: "" } });
-    setMessage({ text: t("Password changed. Sign in with your new password.") });
-  };
 
   return (
     <main className="flex-1 flex items-center justify-center px-4 py-10">
@@ -108,22 +110,17 @@ const Signin = () => {
                   </button>
                 }
               />
-              <Link
-                as="button"
+              <button
                 type="button"
-                size="sm"
-                className="self-end"
-                onPress={() => setResetting(true)}
+                className="self-end text-small text-primary hover:opacity-80"
+                onClick={() => setResetting(true)}
               >
                 {t("Forgot password?")}
-              </Link>
+              </button>
             </div>
-            {message && (
-              <p
-                role={message.error ? "alert" : "status"}
-                className={`text-small ${message.error ? "text-danger" : "text-success"}`}
-              >
-                {message.text}
+            {error && (
+              <p role="alert" className="text-small text-danger">
+                {error}
               </p>
             )}
             <Button
@@ -147,12 +144,7 @@ const Signin = () => {
           </p>
         </CardBody>
       </Card>
-      <ForgotPassword
-        isOpen={resetting}
-        email={values.email}
-        onClose={() => setResetting(false)}
-        onDone={passwordChanged}
-      />
+      <ForgotPassword isOpen={resetting} email={values.email} onClose={() => setResetting(false)} />
     </main>
   );
 };

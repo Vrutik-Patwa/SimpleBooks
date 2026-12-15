@@ -16,15 +16,17 @@ const hi = {
   Yes: "हाँ",
   No: "नहीं",
   Confirm: "पक्का करें",
-  Continue: "आगे बढ़ें",
   Open: "खोलें",
   Refresh: "रीफ़्रेश करें",
   "Nothing here yet": "अभी यहाँ कुछ नहीं है",
   "No matches for your search": "आपकी खोज से कुछ नहीं मिला",
-  "Your changes could not be saved in this browser.": "आपके बदलाव इस ब्राउज़र में सेव नहीं हो सके।",
+  "That didn't save. Reload the page and try again.": "यह सेव नहीं हुआ। पेज रीलोड करके फिर से कोशिश करें।",
+  "The stock changed while saving. Try again.": "सेव करते समय स्टॉक बदल गया। फिर से कोशिश करें।",
+  "Can't reach the SimpleBooks server. Check your connection and try again.":
+    "SimpleBooks सर्वर से संपर्क नहीं हो सका। अपना इंटरनेट देखें और फिर से कोशिश करें।",
   "Something went wrong": "कुछ गड़बड़ हो गई",
-  "This page ran into a problem. Your data is still saved in this browser.":
-    "इस पेज में कोई दिक्कत आ गई। आपका डेटा अब भी इस ब्राउज़र में सेव है।",
+  "This page ran into a problem. Your data is still saved.":
+    "इस पेज में कोई दिक्कत आ गई। आपका डेटा अब भी सेव है।",
   "Reload page": "पेज फिर से लोड करें",
   "Go home": "होम पर जाएँ",
   "Page not found": "पेज नहीं मिला",
@@ -119,11 +121,10 @@ const hi = {
   "At least 1": "कम से कम 1",
   "Enter a valid email address": "सही ईमेल पता डालें",
   "Number should be 10 digits": "नंबर 10 अंकों का होना चाहिए",
-  "Use at least 5 characters": "कम से कम 5 अक्षर रखें",
+  "Use at least 8 characters": "कम से कम 8 अक्षर रखें",
   "Add a capital letter, a small letter and a number": "एक कैपिटल लेटर, एक स्मॉल लेटर और एक अंक जोड़ें",
   "The checkbox must be checked": "यह बॉक्स टिक करना ज़रूरी है",
   "The checkbox is required": "यह बॉक्स ज़रूरी है",
-  "The passwords don't match": "दोनों पासवर्ड एक जैसे नहीं हैं",
 
   // Home
   "Bill a customer": "ग्राहक को बिल दें",
@@ -222,6 +223,12 @@ const hi = {
   Assistant: "असिस्टेंट",
   "SimpleBooks assistant": "SimpleBooks असिस्टेंट",
   "Hi! Ask me about your business.": "नमस्ते! अपने बिज़नेस के बारे में मुझसे पूछें।",
+  "Thinking…": "जवाब तैयार हो रहा है…",
+  "Today's AI answers are used up, so this comes from SimpleBooks' own rules.":
+    "आज के AI जवाब ख़त्म हो गए हैं, इसलिए यह SimpleBooks के अपने नियमों से है।",
+  "The AI assistant isn't answering right now, so this comes from SimpleBooks' own rules.":
+    "AI असिस्टेंट अभी जवाब नहीं दे रहा है, इसलिए यह SimpleBooks के अपने नियमों से है।",
+  "Written by Gemini from your figures.": "Gemini ने आपके आँकड़ों से लिखा है।",
   "Open chat": "चैट खोलें",
   "Close chat": "चैट बंद करें",
   "Type a question": "सवाल लिखें",
@@ -469,15 +476,23 @@ const hi = {
   // Backup
   "That file is not a SimpleBooks backup.": "यह फ़ाइल SimpleBooks का बैकअप नहीं है।",
   "Your data": "आपका डेटा",
-  "Everything is saved in this browser only. Download a backup so clearing the browser does not wipe it.":
-    "सब कुछ सिर्फ़ इसी ब्राउज़र में सेव है। बैकअप डाउनलोड कर लें, ताकि ब्राउज़र साफ़ करने पर डेटा न मिटे।",
+  "Everything is saved on the SimpleBooks server. Download a backup to keep a copy of your own.":
+    "सब कुछ SimpleBooks सर्वर पर सेव है। अपने पास एक कॉपी रखने के लिए बैकअप डाउनलोड कर लें।",
   "Download backup": "बैकअप डाउनलोड करें",
   "Restore from file": "फ़ाइल से वापस लाएँ",
   "Reset demo data": "डेमो डेटा रीसेट करें",
   "Only an admin can restore a backup or reset the data.": "बैकअप वापस लाना या डेटा रीसेट करना सिर्फ़ एडमिन कर सकता है।",
   "Restore this backup?": "यह बैकअप वापस लाएँ?",
-  "This replaces all customers, suppliers, stock, invoices, staff and business details with the ones in the file.":
-    "इससे सभी ग्राहक, सप्लायर, स्टॉक, इनवॉइस, स्टाफ़ और बिज़नेस की जानकारी फ़ाइल वाली जानकारी से बदल जाएगी।",
+  "This replaces all customers, suppliers, stock, invoices and business details with the ones in the file.":
+    "इससे सभी ग्राहक, सप्लायर, स्टॉक, इनवॉइस और बिज़नेस की जानकारी फ़ाइल वाली जानकारी से बदल जाएगी।",
+  "This browser still has the data you saved before SimpleBooks had a server.":
+    "इस ब्राउज़र में अब भी वह डेटा है जो आपने SimpleBooks का सर्वर आने से पहले सेव किया था।",
+  "Upload it to your account": "इसे अपने अकाउंट में अपलोड करें",
+  "Upload this browser's data?": "इस ब्राउज़र का डेटा अपलोड करें?",
+  "This replaces all customers, suppliers, stock, invoices and business details in your account with the ones saved in this browser.":
+    "इससे आपके अकाउंट के सभी ग्राहक, सप्लायर, स्टॉक, इनवॉइस और बिज़नेस की जानकारी इस ब्राउज़र में सेव जानकारी से बदल जाएगी।",
+  Upload: "अपलोड करें",
+  "This browser's data is in your account now.": "इस ब्राउज़र का डेटा अब आपके अकाउंट में है।",
   Restore: "वापस लाएँ",
   "Backup restored.": "बैकअप वापस आ गया।",
   "Reset demo data?": "डेमो डेटा रीसेट करें?",
@@ -561,47 +576,106 @@ const hi = {
   "10-digit mobile number": "10 अंकों का मोबाइल नंबर",
   "I agree to the terms of service and policies": "मैं सेवा की शर्तों और नीतियों से सहमत हूँ",
   "Start free trial": "फ़्री ट्रायल शुरू करें",
-  "or sign up with": "या इनसे साइन अप करें",
+  "At least 8 characters, with a capital letter, a small letter and a number":
+    "कम से कम 8 अक्षर, जिनमें एक कैपिटल लेटर, एक स्मॉल लेटर और एक अंक हो",
   "Already have an account?": "पहले से अकाउंट है?",
-  "Password changed. Sign in with your new password.": "पासवर्ड बदल गया। नए पासवर्ड से साइन इन करें।",
   "Welcome back": "फिर से स्वागत है",
   "Sign in to your SimpleBooks account": "अपने SimpleBooks अकाउंट में साइन इन करें",
-  "Forgot password?": "पासवर्ड भूल गए?",
-  "or continue with": "या इनसे आगे बढ़ें",
   "Don't have an account?": "अकाउंट नहीं है?",
   "or log in as a guest": "या मेहमान के रूप में लॉग इन करें",
   "Guest user": "गेस्ट यूज़र",
   "Guest admin": "गेस्ट एडमिन",
-  "Continue with {name}": "{name} से आगे बढ़ें",
-  "SimpleBooks isn't connected to {name} yet, so enter the name and email you would sign in with there.":
-    "SimpleBooks अभी {name} से जुड़ा नहीं है, इसलिए वह नाम और ईमेल डालें जिनसे आप वहाँ साइन इन करते।",
-  Name: "नाम",
-  "No account uses this email": "इस ईमेल से कोई अकाउंट नहीं है",
-  "Reset your password": "पासवर्ड रीसेट करें",
-  "Enter the email you signed up with.": "वह ईमेल डालें जिससे आपने साइन अप किया था।",
-  "Choose a new password": "नया पासवर्ड चुनें",
-  "For {email}. There's no email server in this demo, so you can set it here instead of through an emailed link.":
-    "{email} के लिए। इस डेमो में ईमेल सर्वर नहीं है, इसलिए ईमेल लिंक की जगह आप यहीं पासवर्ड बदल सकते हैं।",
-  "New password": "नया पासवर्ड",
-  "At least 5 characters, with a capital letter, a small letter and a number":
-    "कम से कम 5 अक्षर, जिनमें एक कैपिटल लेटर, एक स्मॉल लेटर और एक अंक हो",
-  "Confirm new password": "नया पासवर्ड फिर से डालें",
-  "Save password": "पासवर्ड सेव करें",
-  "Accounts need a secure page. Open SimpleBooks on localhost or an https address.":
-    "अकाउंट के लिए सुरक्षित पेज चाहिए। SimpleBooks को localhost या https पते पर खोलें।",
   "An account with this email already exists. Sign in instead.": "इस ईमेल से पहले से एक अकाउंट है। साइन इन करें।",
-  or: "या",
-  'This account signs in with {providers}. Use that button below, or choose a password with "Forgot password?".':
-    'यह अकाउंट {providers} से साइन इन करता है। नीचे वाला बटन इस्तेमाल करें, या "पासवर्ड भूल गए?" से पासवर्ड चुनें।',
   "Wrong email or password": "ईमेल या पासवर्ड ग़लत है",
-  "Couldn't reach Google. Check your connection and try again.":
-    "Google से संपर्क नहीं हो सका। अपना इंटरनेट देखें और फिर से कोशिश करें।",
-  "Google sign-in is still loading. Try again in a moment.": "Google साइन-इन अभी लोड हो रहा है। थोड़ी देर में फिर से कोशिश करें।",
-  "Google didn't sign you in. Try again.": "Google से साइन इन नहीं हुआ। फिर से कोशिश करें।",
-  "Couldn't read your Google profile. Try again.": "आपकी Google प्रोफ़ाइल नहीं पढ़ी जा सकी। फिर से कोशिश करें।",
-  "The Google window was closed before you signed in.": "साइन इन से पहले ही Google की विंडो बंद हो गई।",
-  "The Google window couldn't open. Allow pop-ups for this site and try again.":
-    "Google की विंडो नहीं खुल सकी। इस साइट के लिए पॉप-अप की अनुमति दें और फिर से कोशिश करें।",
+  "Too many wrong passwords. Try again in 5 minutes.":
+    "कई बार ग़लत पासवर्ड डाला गया। 5 मिनट बाद फिर से कोशिश करें।",
+  "Too many tries. Wait a minute, then try again.":
+    "बहुत ज़्यादा कोशिशें हो गईं। एक मिनट रुकें, फिर से कोशिश करें।",
+  "Company name is required": "कंपनी का नाम ज़रूरी है",
+  "Email is required": "ईमेल ज़रूरी है",
+  "Your business, as on your invoices": "आपका बिज़नेस, जैसा इनवॉइस पर लिखा जाता है",
+  "You'll be its admin, and can add your staff after signing up.":
+    "आप इसके एडमिन होंगे, और साइन अप के बाद अपना स्टाफ़ जोड़ सकेंगे।",
+
+  // Google, X and GitHub
+  "or continue with": "या इनसे आगे बढ़ें",
+  "or sign up with": "या इनसे साइन अप करें",
+  "Continue with {name}": "{name} से आगे बढ़ें",
+  "Signing in with {name} isn't set up on this server yet.": "इस सर्वर पर {name} से साइन इन अभी सेट नहीं है।",
+  "Couldn't sign you in with that account. Try again.": "उस अकाउंट से साइन इन नहीं हो सका। फिर से कोशिश करें।",
+  "An account with this email already exists. Sign in with your password.":
+    "इस ईमेल से पहले से एक अकाउंट है। अपने पासवर्ड से साइन इन करें।",
+  "That sign-in took too long. Start again from the sign-in page.":
+    "साइन इन में बहुत देर लग गई। साइन-इन पेज से फिर से शुरू करें।",
+  "Name your company": "अपनी कंपनी का नाम लिखें",
+  "You're signing up with {provider} as {name}, and you'll be your company's admin.":
+    "आप {provider} से {name} के रूप में साइन अप कर रहे हैं, और आप अपनी कंपनी के एडमिन होंगे।",
+  "{provider} didn't share your email, so add the one to use here.":
+    "{provider} ने आपका ईमेल नहीं दिया, इसलिए यहाँ इस्तेमाल करने वाला ईमेल डालें।",
+  "Phone (optional)": "फ़ोन (वैकल्पिक)",
+  "Finish signing up": "साइन अप पूरा करें",
+  "Go to sign in": "साइन इन पर जाएँ",
+
+  // Staff and invite links
+  "+ Add staff member": "+ स्टाफ़ सदस्य जोड़ें",
+  "Add staff member": "स्टाफ़ सदस्य जोड़ें",
+  Name: "नाम",
+  "Name is required": "नाम ज़रूरी है",
+  Role: "भूमिका",
+  "Staff can view and add records. Admins can also change and delete them, and manage the team.":
+    "स्टाफ़ रिकॉर्ड देख और जोड़ सकता है। एडमिन उन्हें बदल और मिटा भी सकते हैं, और टीम संभाल सकते हैं।",
+  "Password (optional)": "पासवर्ड (वैकल्पिक)",
+  "Leave it empty to get an invite link, so they choose their own.":
+    "इसे ख़ाली छोड़ें तो इनवाइट लिंक मिलेगा, ताकि वे अपना पासवर्ड ख़ुद चुनें।",
+  Add: "जोड़ें",
+  "{name} can sign in now.": "{name} अब साइन इन कर सकते हैं।",
+  "This email already has a SimpleBooks account": "इस ईमेल से पहले से SimpleBooks का अकाउंट है",
+  Invited: "इनवाइट भेजा",
+  "Invite link": "इनवाइट लिंक",
+  "Invite {name}": "{name} को इनवाइट करें",
+  "Send {name} this link to choose their own password. It works once, for 7 days.":
+    "{name} को यह लिंक भेजें, ताकि वे अपना पासवर्ड ख़ुद चुन सकें। यह 7 दिन तक, एक बार चलता है।",
+  "Join {business} on SimpleBooks: {link}": "SimpleBooks पर {business} से जुड़ें: {link}",
+  "Copy link": "लिंक कॉपी करें",
+  Copied: "कॉपी हो गया",
+  "Remove {name}": "{name} को हटाएँ",
+  "Remove {name}?": "{name} को हटाएँ?",
+  "{name} won't be able to sign in any more.": "{name} अब साइन इन नहीं कर पाएँगे।",
+  "You can't remove yourself": "आप ख़ुद को नहीं हटा सकते",
+  "Join {business}": "{business} से जुड़ें",
+  "{name}, choose a password to finish setting up your account for {email}.":
+    "{name}, {email} वाले अकाउंट को पूरा करने के लिए पासवर्ड चुनें।",
+  "Confirm password": "पासवर्ड फिर से डालें",
+  "The passwords don't match": "दोनों पासवर्ड एक जैसे नहीं हैं",
+  Join: "जुड़ें",
+  "This invite link has expired or was already used. Ask your admin for a new one.":
+    "इस इनवाइट लिंक की मियाद ख़त्म हो गई है या यह पहले ही इस्तेमाल हो चुका है। अपने एडमिन से नया लिंक माँगें।",
+  "Guests can't send emails, so copy the link or send it on WhatsApp.":
+    "गेस्ट ईमेल नहीं भेज सकते, इसलिए लिंक कॉपी करें या WhatsApp पर भेजें।",
+  "We've emailed this link to {email}.": "हमने यह लिंक {email} पर ईमेल कर दिया है।",
+  "The link couldn't be emailed, so copy it or send it on WhatsApp.":
+    "लिंक ईमेल नहीं हो सका, इसलिए इसे कॉपी करें या WhatsApp पर भेजें।",
+  "Email it to {name}": "{name} को ईमेल करें",
+  "Email it again": "फिर से ईमेल करें",
+
+  // Forgot password
+  "Forgot password?": "पासवर्ड भूल गए?",
+  "Reset your password": "अपना पासवर्ड बदलें",
+  "Enter the email you sign in with, and we'll email you a link to choose a new password.":
+    "जिस ईमेल से आप साइन इन करते हैं, वह डालें। हम उस पर नया पासवर्ड चुनने का लिंक भेजेंगे।",
+  "Send link": "लिंक भेजें",
+  "Check your email": "अपना ईमेल देखें",
+  "If {email} has a SimpleBooks account, we've emailed it a link to choose a new password. The link works for 2 hours.":
+    "अगर {email} का SimpleBooks अकाउंट है, तो हमने उस पर नया पासवर्ड चुनने का लिंक भेज दिया है। यह लिंक 2 घंटे तक चलेगा।",
+  Done: "हो गया",
+  "Resetting passwords by email isn't set up on this server yet.": "इस सर्वर पर ईमेल से पासवर्ड बदलना अभी सेट नहीं है।",
+  "Couldn't send the email. Try again in a few minutes.": "ईमेल नहीं भेजा जा सका। कुछ मिनट बाद फिर से कोशिश करें।",
+  "Choose a new password": "नया पासवर्ड चुनें",
+  "{name}, choose a new password for {email}.": "{name}, {email} के लिए नया पासवर्ड चुनें।",
+  "New password": "नया पासवर्ड",
+  "Save password": "पासवर्ड सेव करें",
+  "This link has expired or was already used. Ask for a new one.":
+    "इस लिंक की मियाद ख़त्म हो गई है या यह पहले ही इस्तेमाल हो चुका है। नया लिंक माँगें।",
   India: "भारत",
   "United States": "अमेरिका",
   Canada: "कनाडा",

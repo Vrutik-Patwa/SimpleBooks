@@ -1,36 +1,54 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { api } from "../api";
 import { useData } from "../context/DataContext";
+import { useSession } from "../context/SessionContext";
 import { useTheme } from "../context/themeContext";
 import { t } from "../i18n";
-import { askAssistant, suggestions } from "../utilities/assistant";
+import { askAssistant, fallbackNote, suggestions } from "../utilities/assistant";
 
 const ChatBot = () => {
-  useLocation(); // re-check login when the page changes
+  const { user } = useSession();
   const data = useData();
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const [waiting, setWaiting] = useState(false);
   const [messages, setMessages] = useState(() => [
     { from: "bot", text: t("Hi! Ask me about your business.") },
   ]);
   const end = useRef(null);
-  const loggedIn = Boolean(localStorage.getItem("token"));
+  const loggedIn = Boolean(user);
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
-  }, [messages, open]);
+  }, [messages, open, waiting]);
 
   // Only for logged-in users
   if (!loggedIn) return null;
 
+  // Gemini answers through the server. When it can't, the app's own rules do.
+  const answer = async (question, history) => {
+    try {
+      return { text: (await api.ask(question, history)).text };
+    } catch (problem) {
+      return { text: await askAssistant(question, data), note: fallbackNote(problem) };
+    }
+  };
+
   const send = async (question) => {
     const clean = question.trim();
-    if (!clean) return;
+    if (!clean || waiting) return;
     setText("");
+    // Without the greeting, which the server doesn't need
+    const history = messages
+      .slice(1)
+      .slice(-6)
+      .map((m) => ({ from: m.from === "user" ? "user" : "assistant", text: m.text }));
     setMessages((list) => [...list, { from: "user", text: clean }]);
-    const reply = await askAssistant(clean, data);
-    setMessages((list) => [...list, { from: "bot", text: reply }]);
+    setWaiting(true);
+    const reply = await answer(clean, history);
+    setWaiting(false);
+    setMessages((list) => [...list, { from: "bot", ...reply }]);
   };
 
   return (
@@ -58,17 +76,26 @@ const ChatBot = () => {
             aria-live="polite"
           >
             {messages.map((m, i) => (
-              <p
-                key={i}
-                className={`w-fit max-w-[85%] whitespace-pre-line rounded-2xl px-3 py-2 ${
-                  m.from === "user"
-                    ? "ml-auto bg-indigo-600 text-white"
-                    : "bg-slate-100 dark:bg-slate-800"
-                }`}
-              >
-                {m.text}
-              </p>
+              <div key={i} className={`max-w-[85%] ${m.from === "user" ? "ml-auto w-fit" : ""}`}>
+                <p
+                  className={`w-fit whitespace-pre-line rounded-2xl px-3 py-2 ${
+                    m.from === "user"
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-100 dark:bg-slate-800"
+                  }`}
+                >
+                  {m.text}
+                </p>
+                {m.note && (
+                  <p className="mt-1 px-1 text-xs text-slate-500 dark:text-slate-400">{m.note}</p>
+                )}
+              </div>
             ))}
+            {waiting && (
+              <p className="w-fit animate-pulse rounded-2xl bg-slate-100 px-3 py-2 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                {t("Thinking…")}
+              </p>
+            )}
             <div ref={end} />
           </div>
 
@@ -78,7 +105,8 @@ const ChatBot = () => {
                 key={s}
                 type="button"
                 onClick={() => send(s)}
-                className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs hover:border-indigo-500 dark:border-slate-700"
+                disabled={waiting}
+                className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs hover:border-indigo-500 disabled:opacity-50 dark:border-slate-700"
               >
                 {s}
               </button>
@@ -102,7 +130,8 @@ const ChatBot = () => {
             />
             <button
               type="submit"
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              disabled={waiting}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
             >
               {t("Send")}
             </button>

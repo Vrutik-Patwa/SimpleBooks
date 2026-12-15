@@ -5,7 +5,7 @@ import { balanceOf } from "./payments";
 
 const sum = (list) => list.reduce((total, i) => total + balanceOf(i), 0);
 
-// Rule-based for now. Later, replace with a call to your API, which asks the AI model.
+// Fixed rules, for when Gemini can't write the insights
 export const analyse = async ({ invoices, products }) => {
   const insights = [];
   const unpaid = invoices.filter((i) => balanceOf(i) > 0);

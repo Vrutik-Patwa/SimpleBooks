@@ -5,7 +5,7 @@ import AppLayout, { muted, panel } from "../../Components/AppLayout";
 import Modal from "../../Components/Modal";
 import { today, useData } from "../../context/DataContext";
 import { t } from "../../i18n";
-import { currentUserEmail } from "../../routes/auth";
+import { useSession } from "../../context/SessionContext";
 import { formatDate } from "../../utilities/formatDate";
 import { PLANS, planById, priceText } from "../../utilities/plans";
 import {
@@ -101,6 +101,7 @@ const ChangePlan = ({
 
 const PricingPage = () => {
   const { subscription, setSubscription, profile } = useData();
+  const { user } = useSession();
   const [searchParams, setSearchParams] = useSearchParams();
   const [period, setPeriod] = useState(subscription.period ?? "monthly");
   const [choice, setChoice] = useState(null);
@@ -148,7 +149,7 @@ const PricingPage = () => {
       goToCheckout({
         plan: plan.id,
         period,
-        email: currentUserEmail() || profile.email,
+        email: (!user?.guest && user?.email) || profile.email,
       });
     } catch {
       setChoice(null);

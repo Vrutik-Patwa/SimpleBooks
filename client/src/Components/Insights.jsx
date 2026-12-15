@@ -1,9 +1,20 @@
 import { useState } from "react";
+import { api } from "../api";
 import { useData } from "../context/DataContext";
 import { t } from "../i18n";
+import { fallbackNote } from "../utilities/assistant";
 import { analyse } from "../utilities/insights";
 import { forecast } from "../utilities/forecast";
 import Forecast from "./Forecast";
+
+// Gemini's insights through the server, or the app's own rules when it can't give them
+const insightsFor = async (data) => {
+  try {
+    return { insights: (await api.insights()).insights, byGemini: true };
+  } catch (problem) {
+    return { insights: await analyse(data), note: fallbackNote(problem) };
+  }
+};
 
 const tones = {
   good: "border-emerald-500",
@@ -20,7 +31,7 @@ const Insights = () => {
   const run = async () => {
     setStatus("loading");
     try {
-      setResult({ insights: await analyse(data), forecast: forecast(data) });
+      setResult({ ...(await insightsFor(data)), forecast: forecast(data) });
       setStatus("idle");
     } catch {
       setStatus("error");
@@ -75,6 +86,11 @@ const Insights = () => {
             </li>
           ))}
         </ul>
+      )}
+      {(result?.byGemini || result?.note) && (
+        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+          {result.byGemini ? t("Written by Gemini from your figures.") : result.note}
+        </p>
       )}
 
       {result && <Forecast result={result.forecast} />}

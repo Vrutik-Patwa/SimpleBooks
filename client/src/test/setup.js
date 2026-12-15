@@ -1,4 +1,7 @@
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
+
+// The app talks to a stand-in for the server
+vi.mock("../api", () => import("./fakeApi"));
 
 // Only the UI tests run in jsdom. This fills in what it lacks and NextUI or the app use.
 if (typeof window !== "undefined") {
@@ -12,12 +15,14 @@ if (typeof window !== "undefined") {
 
   await import("@testing-library/jest-dom/vitest");
   const { cleanup, configure } = await import("@testing-library/react");
+  const server = await import("./fakeApi");
 
   // Pages are lazy loaded, and the first load of each one is slow under test
   configure({ asyncUtilTimeout: 10000 });
   afterEach(() => {
     cleanup();
     localStorage.clear();
+    server.reset();
   });
 
   window.matchMedia ??= (query) => ({
@@ -31,6 +36,7 @@ if (typeof window !== "undefined") {
     dispatchEvent: () => false,
   });
   window.scrollTo = () => {};
+  Element.prototype.scrollIntoView ??= () => {};
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}

@@ -16,7 +16,7 @@ const CrashScreen = () => {
       >
         <h1 className="text-2xl font-bold">{t("Something went wrong")}</h1>
         <p className="max-w-md text-slate-500 dark:text-slate-400">
-          {t("This page ran into a problem. Your data is still saved in this browser.")}
+          {t("This page ran into a problem. Your data is still saved.")}
         </p>
         <div className="flex gap-3">
           <button

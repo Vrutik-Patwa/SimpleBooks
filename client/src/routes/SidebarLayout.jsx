@@ -1,15 +1,15 @@
 import { Suspense } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import SideBar from "../Components/SideBar";
+import { useSession } from "../context/SessionContext";
 import { useTheme } from "../context/themeContext";
-import { isAuthed } from "./auth";
 
 // One sidebar for every signed-in page, so it keeps its state when you switch pages.
 const SidebarLayout = () => {
-  useLocation(); // re-check login when the page changes
+  const { user } = useSession();
   const { theme } = useTheme();
 
-  if (!isAuthed()) return <Outlet />;
+  if (!user) return <Outlet />;
 
   return (
     <div className={`${theme} flex h-screen w-full`}>

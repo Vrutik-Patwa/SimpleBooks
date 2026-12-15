@@ -20,7 +20,7 @@ import { useData } from "../context/DataContext";
 import { useLanguage } from "../context/LanguageContext";
 import { LANGUAGES, t } from "../i18n";
 import logo from "../assets/logo.png";
-import { useLogout } from "../routes/auth";
+import { useLogOut } from "../context/SessionContext";
 
 const links = [
   { name: "Home", path: "/home", icon: HomeIcon },
@@ -45,7 +45,7 @@ const SideBar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { theme, changeTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
-  const logOut = useLogout();
+  const logOut = useLogOut();
   const { isAdmin } = useData();
   const { lang, changeLanguage } = useLanguage();
   const shownLinks = links.filter((link) => isAdmin || !link.adminOnly);

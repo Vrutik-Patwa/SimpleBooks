@@ -9,7 +9,7 @@ import { STATES } from "../../utilities/gst";
 import StaffList from "../../Components/StaffList";
 import BackupPanel from "../../Components/BackupPanel";
 import { Initials } from "../../UI/User";
-import { currentUserEmail, currentUserName, useLogout } from "../../routes/auth";
+import { useLogOut, useSession } from "../../context/SessionContext";
 
 const fields = () => [
   ["businessName", t("Business name")],
@@ -23,9 +23,11 @@ const fields = () => [
 const ProfilePage = () => {
   const { profile, saveProfile, isAdmin } = useData();
   const [saved, setSaved] = useState(false);
-  const logOut = useLogout();
-  const userName = currentUserName();
-  const userEmail = currentUserEmail();
+  const logOut = useLogOut();
+  const { user } = useSession();
+  const userName = user?.name ?? "";
+  // A guest's address is made up, so it isn't shown
+  const userEmail = user?.guest ? null : user?.email;
 
   const formik = useFormik({
     // Profiles saved before the UPI field existed don't have it

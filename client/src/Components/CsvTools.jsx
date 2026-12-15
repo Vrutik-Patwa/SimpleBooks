@@ -150,9 +150,8 @@ const CsvTools = ({ type, format }) => {
             {canImport && (
               <button
                 type="button"
-                onClick={() => {
-                  data.importRecords(type, plan.records);
-                  setDone(true);
+                onClick={async () => {
+                  if (await data.importRecords(type, plan.records)) setDone(true);
                 }}
                 className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
               >
