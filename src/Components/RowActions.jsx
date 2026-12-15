@@ -1,7 +1,15 @@
 import { useData } from "../context/DataContext";
+import { t } from "../i18n";
 
 // Edit and Delete show for admins only
-const RowActions = ({ label, onView, onEdit, onDelete }) => {
+const RowActions = ({
+  label,
+  onView,
+  viewLabel = t("View"),
+  viewName = t("View {name}", { name: label }),
+  onEdit,
+  onDelete,
+}) => {
   const { isAdmin } = useData();
 
   return (
@@ -10,10 +18,10 @@ const RowActions = ({ label, onView, onEdit, onDelete }) => {
         <button
           type="button"
           onClick={onView}
-          aria-label={`View ${label}`}
+          aria-label={viewName}
           className="text-indigo-600 dark:text-indigo-400"
         >
-          View
+          {viewLabel}
         </button>
       )}
       {isAdmin && (
@@ -21,18 +29,18 @@ const RowActions = ({ label, onView, onEdit, onDelete }) => {
           <button
             type="button"
             onClick={onEdit}
-            aria-label={`Edit ${label}`}
+            aria-label={t("Edit {name}", { name: label })}
             className="text-indigo-600 dark:text-indigo-400"
           >
-            Edit
+            {t("Edit")}
           </button>
           <button
             type="button"
             onClick={onDelete}
-            aria-label={`Delete ${label}`}
+            aria-label={t("Delete {name}", { name: label })}
             className="text-rose-600 dark:text-rose-400"
           >
-            Delete
+            {t("Delete")}
           </button>
         </>
       )}

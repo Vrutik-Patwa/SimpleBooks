@@ -1,7 +1,9 @@
 import { useFormik } from "formik";
 import Modal, { ErrorText, FormActions, inputClass } from "./Modal";
+import { t } from "../i18n";
 
 // fields: [{ name, label, type, wide, initial, options }]. Pass "record" to edit an existing entry.
+// Labels are in English because CSV files use them as column names. They are translated here.
 const FormModal = ({ title, fields, schema, record, onSave, onClose }) => {
   const formik = useFormik({
     initialValues: Object.fromEntries(
@@ -25,14 +27,14 @@ const FormModal = ({ title, fields, schema, record, onSave, onClose }) => {
                 key={name}
                 className={`block text-sm font-medium ${wide ? "sm:col-span-2" : ""}`}
               >
-                <span className="mb-1 block">{label}</span>
+                <span className="mb-1 block">{t(label)}</span>
                 {options ? (
                   <select
                     aria-invalid={Boolean(error)}
                     className={inputClass}
                     {...formik.getFieldProps(name)}
                   >
-                    <option value="">Select</option>
+                    <option value="">{t("Select")}</option>
                     {options.map((o) => (
                       <option key={o} value={o}>
                         {o}
@@ -52,7 +54,7 @@ const FormModal = ({ title, fields, schema, record, onSave, onClose }) => {
             );
           })}
         </div>
-        <FormActions onClose={onClose} label="Save" />
+        <FormActions onClose={onClose} label={t("Save")} />
       </form>
     </Modal>
   );

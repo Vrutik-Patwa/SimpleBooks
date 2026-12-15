@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Card,
   CardBody,
@@ -6,34 +5,32 @@ import {
   CardHeader,
   Image,
   CardFooter,
-  Link,
 } from "@nextui-org/react";
-import { FaExternalLinkAlt } from "react-icons/fa";
+import { Link } from "react-router-dom";
+import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
+import { t } from "../i18n";
+
 const Cards = (props) => {
   return (
     <div className="card">
       <div className="card-inner">
         <div className="card-front">
-          <Card className="w-[290px] h-[290px] shadow-2xl ">
-            {/* <CardHeader className="flex justify-center w-full">Hello</CardHeader> */}
-            {/* <Divider /> */}
-
+          <Card className="h-full w-full shadow-2xl">
             <CardBody className="flex flex-col items-center">
               <Image
-                alt="Card background"
+                alt=""
                 className="object-cover rounded-xl mt-2"
                 src={props.prop.img}
-                width={222}
+                width={246}
               />
               <h4 className="font-semibold text-lg flex-1 flex items-center">
                 {props.prop.text}
-                {props.text}
               </h4>
             </CardBody>
           </Card>
         </div>
         <div className="card-back">
-          <Card className="w-[290px] h-[290px] shadow-2xl">
+          <Card className="h-full w-full shadow-2xl">
             <CardHeader className="flex ml-2 w-full font-semibold text-xl mt-2">
               {props.prop.text}
             </CardHeader>
@@ -44,9 +41,12 @@ const Cards = (props) => {
             </CardBody>
             <Divider className="w-full" />
             <CardFooter className="w-full flex justify-center">
-              <Link className="font-bold" href="/signin">
-                Sign In now
-                <FaExternalLinkAlt className="ml-2" />
+              <Link
+                to="/signin"
+                className="flex items-center gap-2 font-bold text-primary"
+              >
+                {t("Sign In now")}
+                <ArrowTopRightOnSquareIcon className="size-4" />
               </Link>
             </CardFooter>
           </Card>

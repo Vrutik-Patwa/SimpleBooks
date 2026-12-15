@@ -13,9 +13,15 @@ module.exports = {
   plugins: ['react-refresh'],
   rules: {
     'react/jsx-no-target-blank': 'off',
+    // This project does not use PropTypes
+    'react/prop-types': 'off',
     'react-refresh/only-export-components': [
       'warn',
-      { allowConstantExport: true },
+      // The context files also export their hooks and helpers
+      {
+        allowConstantExport: true,
+        allowExportNames: ['useData', 'useTheme', 'useLanguage', 'statusOf', 'today'],
+      },
     ],
   },
 }

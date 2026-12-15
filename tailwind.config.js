@@ -1,4 +1,4 @@
-const { nextui } = require("@nextui-org/react");
+import { nextui } from "@nextui-org/react";
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -11,7 +11,6 @@ export default {
       colors: {
         back: "#262626",
         button: "rgb(167, 139, 250, 1)",
-        sidebar: "#2E2E38",
         invoice: "#020024",
         status_paid: "#9e9e9e",
         status_text_paid: "#1FFD9F",

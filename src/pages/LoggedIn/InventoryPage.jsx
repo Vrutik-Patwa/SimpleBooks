@@ -4,10 +4,13 @@ import DataTable, { Badge } from "../../Components/DataTable";
 import FormModal from "../../Components/FormModal";
 import ConfirmModal from "../../Components/ConfirmModal";
 import RowActions from "../../Components/RowActions";
+import CsvTools from "../../Components/CsvTools";
 import { useData } from "../../context/DataContext";
+import { t } from "../../i18n";
 import { productSchema } from "../../schemas/forms";
 import { GST_RATES } from "../../utilities/gst";
 import { formatCurrency } from "../../utilities/formatCurrency";
+import { listCsv } from "../../utilities/csv";
 
 const fields = [
   { name: "name", label: "Product name" },
@@ -20,15 +23,21 @@ const fields = [
 ];
 
 const status = (p) => {
-  if (p.stock <= 0) return <Badge tone="bad">Out of stock</Badge>;
-  if (p.stock <= p.min) return <Badge tone="warn">Low</Badge>;
-  return <Badge tone="good">In stock</Badge>;
+  if (p.stock <= 0) return <Badge tone="bad">{t("Out of stock")}</Badge>;
+  if (p.stock <= p.min) return <Badge tone="warn">{t("Low")}</Badge>;
+  return <Badge tone="good">{t("In stock")}</Badge>;
 };
 
 const InventoryPage = () => {
   const { products, save, remove } = useData();
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const csv = listCsv({
+    noun: "product",
+    fields,
+    schema: productSchema,
+    matchBy: "sku",
+  });
 
   const saveProduct = (values) =>
     save("products", {
@@ -41,14 +50,14 @@ const InventoryPage = () => {
 
   const columns = [
     {
-      label: "Product",
+      label: t("Product"),
       render: (p) => <span className="font-medium">{p.name}</span>,
     },
     { label: "SKU", render: (p) => p.sku },
-    { label: "Price", right: true, render: (p) => formatCurrency(p.price) },
+    { label: t("Price"), right: true, render: (p) => formatCurrency(p.price) },
     { label: "GST", right: true, render: (p) => `${p.gstRate ?? 0}%` },
-    { label: "Quantity", right: true, render: (p) => p.stock },
-    { label: "Status", right: true, render: status },
+    { label: t("Quantity"), right: true, render: (p) => p.stock },
+    { label: t("Status"), right: true, render: status },
     {
       label: "",
       right: true,
@@ -64,12 +73,12 @@ const InventoryPage = () => {
 
   return (
     <AppLayout
-      title="Inventory"
-      subtitle="Stock levels for all your products"
-      action="Add product"
+      title={t("Inventory")}
+      subtitle={t("Stock levels for all your products")}
+      action={t("Add product")}
       modal={(close) => (
         <FormModal
-          title="Add product"
+          title={t("Add product")}
           fields={fields}
           schema={productSchema}
           onSave={saveProduct}
@@ -77,13 +86,13 @@ const InventoryPage = () => {
         />
       )}
       stats={[
-        ["Products", products.length],
+        [t("Products"), products.length],
         [
-          "Low or out of stock",
+          t("Low or out of stock"),
           products.filter((p) => p.stock <= p.min).length,
         ],
         [
-          "Stock value",
+          t("Stock value"),
           formatCurrency(
             products.reduce((sum, p) => sum + p.stock * p.price, 0),
           ),
@@ -94,13 +103,14 @@ const InventoryPage = () => {
         columns={columns}
         rows={products}
         searchKeys={["name", "sku"]}
-        placeholder="Search products"
-        emptyText="No products yet. Add your first one."
+        placeholder={t("Search products")}
+        emptyText={t("No products yet. Add your first one.")}
+        tools={<CsvTools type="products" format={csv} />}
       />
 
       {editing && (
         <FormModal
-          title="Edit product"
+          title={t("Edit product")}
           fields={fields}
           schema={productSchema}
           record={editing}
@@ -110,8 +120,10 @@ const InventoryPage = () => {
       )}
       {deleting && (
         <ConfirmModal
-          title="Delete product?"
-          message={`${deleting.name} will be removed. Old invoices still show it.`}
+          title={t("Delete product?")}
+          message={t("{name} will be removed. Old invoices still show it.", {
+            name: deleting.name,
+          })}
           onConfirm={() => remove("products", deleting.id)}
           onClose={() => setDeleting(null)}
         />

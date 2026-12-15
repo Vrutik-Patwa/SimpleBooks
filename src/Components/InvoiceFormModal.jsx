@@ -1,8 +1,9 @@
 import { useFormik } from "formik";
 import Modal, { ErrorText, FormActions, inputClass } from "./Modal";
 import { useData } from "../context/DataContext";
+import { t } from "../i18n";
 import { invoiceSchema } from "../schemas/forms";
-import { gstTotals } from "../utilities/gst";
+import { gstTotals, isInterState } from "../utilities/gst";
 import { formatCurrency } from "../utilities/formatCurrency";
 
 let nextKey = 0;
@@ -20,11 +21,11 @@ const emptyItem = () => ({
 const InvoiceFormModal = ({ invoice, onClose }) => {
   const { customers, products, profile, saveInvoice } = useData();
 
-  // IGST applies when the customer is in another state
-  const isInterState = (customerId) => {
-    const state = customers.find((c) => c.id === customerId)?.state;
-    return Boolean(state && profile.state && state !== profile.state);
-  };
+  const interStateFor = (customerId) =>
+    isInterState(
+      customers.find((c) => c.id === customerId),
+      profile,
+    );
 
   const formik = useFormik({
     initialValues: {
@@ -48,7 +49,7 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
         }),
       );
       const found = customers.find((c) => c.id === customerId);
-      const interState = isInterState(customerId);
+      const interState = interStateFor(customerId);
       saveInvoice({
         id: invoice?.id,
         customerId,
@@ -83,12 +84,15 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
         .filter((i) => i.productId === p.id)
         .reduce((sum, i) => sum + i.qty, 0);
       if (wanted > already && wanted > p.stock + already)
-        return `Only ${p.stock + already} of ${p.name} in stock`;
+        return t("Only {count} of {name} in stock", {
+          count: p.stock + already,
+          name: p.name,
+        });
     }
     return "";
   };
 
-  const totals = gstTotals(values.items, isInterState(values.customerId));
+  const totals = gstTotals(values.items, interStateFor(values.customerId));
 
   const pickProduct = (index, productId) => {
     const product = products.find((p) => p.id === productId);
@@ -104,18 +108,18 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
 
   return (
     <Modal
-      title={invoice ? `Edit ${invoice.id}` : "New invoice"}
+      title={invoice ? t("Edit {id}", { id: invoice.id }) : t("New invoice")}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} noValidate>
         <div className="grid sm:grid-cols-2 gap-4">
           <label className="block text-sm font-medium">
-            <span className="mb-1 block">Customer</span>
+            <span className="mb-1 block">{t("Customer")}</span>
             <select className={inputClass} {...getFieldProps("customerId")}>
               <option value="">
                 {customers.length
-                  ? "Select a customer"
-                  : "Add a customer first"}
+                  ? t("Select a customer")
+                  : t("Add a customer first")}
               </option>
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -130,7 +134,7 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
             <ErrorText>{errorFor("customerId")}</ErrorText>
           </label>
           <label className="block text-sm font-medium">
-            <span className="mb-1 block">Due date</span>
+            <span className="mb-1 block">{t("Due date")}</span>
             <input
               type="date"
               className={inputClass}
@@ -140,7 +144,7 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
           </label>
         </div>
 
-        <h3 className="mt-5 mb-2 text-sm font-semibold">Items</h3>
+        <h3 className="mt-5 mb-2 text-sm font-semibold">{t("Items")}</h3>
         <div className="space-y-3">
           {values.items.map((item, index) => {
             const rowError =
@@ -151,15 +155,15 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
               <div key={item.key}>
                 <div className="flex items-center gap-2">
                   <select
-                    aria-label={`Product ${index + 1}`}
+                    aria-label={t("Product {number}", { number: index + 1 })}
                     value={item.productId}
                     onChange={(e) => pickProduct(index, e.target.value)}
                     className={`${inputClass} flex-1 min-w-0`}
                   >
-                    <option value="">Select a product</option>
+                    <option value="">{t("Select a product")}</option>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} ({p.stock} left)
+                        {t("{name} ({count} left)", { name: p.name, count: p.stock })}
                       </option>
                     ))}
                     {item.productId &&
@@ -170,7 +174,7 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
                   <input
                     type="number"
                     min="1"
-                    aria-label={`Quantity ${index + 1}`}
+                    aria-label={t("Quantity {number}", { number: index + 1 })}
                     className={`${inputClass} !w-20`}
                     {...getFieldProps(`items.${index}.qty`)}
                   />
@@ -179,7 +183,7 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
                   </span>
                   <button
                     type="button"
-                    aria-label={`Remove item ${index + 1}`}
+                    aria-label={t("Remove item {number}", { number: index + 1 })}
                     disabled={values.items.length === 1}
                     onClick={() =>
                       setFieldValue(
@@ -202,18 +206,18 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
           onClick={() => setFieldValue("items", [...values.items, emptyItem()])}
           className="mt-3 text-sm font-medium text-indigo-600 dark:text-indigo-400"
         >
-          + Add item
+          + {t("Add item")}
         </button>
         <ErrorText>{shortage(values.items)}</ErrorText>
 
         <dl className="mt-4 ml-auto max-w-xs space-y-1 text-sm tabular-nums">
           {[
-            ["Taxable amount", totals.taxable],
+            [t("Taxable amount"), totals.taxable, true],
             ["CGST", totals.cgst],
             ["SGST", totals.sgst],
             ["IGST", totals.igst],
           ]
-            .filter(([label, value]) => label === "Taxable amount" || value > 0)
+            .filter(([, value, always]) => always || value > 0)
             .map(([label, value]) => (
               <div key={label} className="flex justify-between">
                 <dt>{label}</dt>
@@ -221,11 +225,11 @@ const InvoiceFormModal = ({ invoice, onClose }) => {
               </div>
             ))}
           <div className="flex justify-between text-2xl font-bold">
-            <dt>Total</dt>
+            <dt>{t("Total")}</dt>
             <dd>{formatCurrency(totals.total)}</dd>
           </div>
         </dl>
-        <FormActions onClose={onClose} label="Save invoice" />
+        <FormActions onClose={onClose} label={t("Save invoice")} />
       </form>
     </Modal>
   );

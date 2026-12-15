@@ -1,9 +1,10 @@
 import Modal from "./Modal";
+import { t } from "../i18n";
 
 const ConfirmModal = ({
   title,
   message,
-  confirmLabel = "Delete",
+  confirmLabel = t("Delete"),
   onConfirm,
   onClose,
 }) => (
@@ -15,7 +16,7 @@ const ConfirmModal = ({
         onClick={onClose}
         className="rounded-lg px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
       >
-        Cancel
+        {t("Cancel")}
       </button>
       <button
         type="button"

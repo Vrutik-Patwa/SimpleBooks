@@ -1,9 +1,10 @@
 import { Button, Card, CardBody, Chip } from "@nextui-org/react";
 import { Link } from "react-router-dom";
+import { t } from "../i18n";
 
 // Shared layout for the logged-out product pages
 const FeaturePage = ({ label, title, intro, columns, rows, points }) => (
-  <main className="max-w-5xl mx-auto px-4 py-12 space-y-16">
+  <main className="w-full max-w-5xl mx-auto px-4 py-12 space-y-16">
     <section className="text-center space-y-4">
       <Chip color="primary" variant="flat">
         {label}
@@ -12,21 +13,21 @@ const FeaturePage = ({ label, title, intro, columns, rows, points }) => (
       <p className="text-default-500 max-w-xl mx-auto">{intro}</p>
       <div className="flex justify-center gap-3">
         <Button as={Link} to="/signin" color="primary">
-          Get Started
+          {t("Get Started")}
         </Button>
         <Button as={Link} to="/pricing" variant="bordered">
-          View Pricing
+          {t("View Pricing")}
         </Button>
       </div>
     </section>
 
     <section className="space-y-3">
       <p className="text-center text-small text-default-400">
-        Preview with sample data
+        {t("Preview with sample data")}
       </p>
       <Card>
         <CardBody className="overflow-x-auto p-4">
-          <table className="w-full min-w-[420px] text-left">
+          <table className="w-full min-w-[300px] text-left">
             <thead>
               <tr className="text-small text-default-500 border-b border-divider">
                 {columns.map((column) => (

@@ -42,6 +42,10 @@ export const STATES = [
 
 const round = (n) => Math.round(n * 100) / 100;
 
+// IGST applies when the customer is in another state
+export const isInterState = (customer, profile) =>
+  Boolean(customer?.state && profile.state && customer.state !== profile.state);
+
 // Prices are before tax. Same state: CGST + SGST. Different state: IGST.
 export const gstTotals = (items, interState) => {
   const taxable = round(

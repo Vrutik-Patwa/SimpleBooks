@@ -1,28 +1,23 @@
 import { statusOf } from "../context/DataContext";
+import { t } from "../i18n";
 import { formatCurrency } from "./formatCurrency";
+import { balanceOf, customerDue } from "./payments";
 
-export const SUGGESTIONS = [
-  "Who owes me the most?",
-  "What is overdue?",
-  "What is low in stock?",
-  "What do I owe suppliers?",
+// Each one contains a keyword askAssistant looks for, in both languages
+export const suggestions = () => [
+  t("Who owes me the most?"),
+  t("What is overdue?"),
+  t("What is low in stock?"),
+  t("What do I owe suppliers?"),
 ];
 
 const sum = (list, key) =>
   list.reduce((total, x) => total + Number(x[key] ?? 0), 0);
 
-// Opening balance + unpaid invoices, biggest first
+// Biggest first
 const dues = ({ customers, invoices }) =>
   customers
-    .map((c) => ({
-      ...c,
-      due:
-        Number(c.balance ?? 0) +
-        sum(
-          invoices.filter((i) => i.customerId === c.id && !i.paid),
-          "amount",
-        ),
-    }))
+    .map((c) => ({ ...c, due: customerDue(c, invoices) }))
     .sort((a, b) => b.due - a.due);
 
 // Read-only keyword matching. Later, replace with a call to your API, which talks to the AI model.
@@ -33,34 +28,42 @@ export const askAssistant = async (question, data) => {
 
   const customer = dues(data).find((c) => q.includes(c.name.toLowerCase()));
   if (customer)
-    return `${customer.name} owes ${formatCurrency(customer.due)}. Phone: ${customer.phone}.`;
+    return t("{name} owes {amount}. Phone: {phone}.", {
+      name: customer.name,
+      amount: formatCurrency(customer.due),
+      phone: customer.phone,
+    });
 
   const product = products.find((p) => q.includes(p.name.toLowerCase()));
   if (product)
-    return `${product.name}: ${product.stock} in stock at ${formatCurrency(product.price)} each.`;
+    return t("{name}: {count} in stock at {price} each.", {
+      name: product.name,
+      count: product.stock,
+      price: formatCurrency(product.price),
+    });
 
-  if (has("supplier", "i owe", "payable")) {
+  if (has("supplier", "i owe", "payable", "सप्लायर")) {
     const unpaid = suppliers.filter((s) => s.payable > 0);
-    if (!unpaid.length) return "You don't owe any supplier.";
+    if (!unpaid.length) return t("You don't owe any supplier.");
     return (
-      `You owe ${formatCurrency(sum(unpaid, "payable"))}:\n` +
+      `${t("You owe {amount}:", { amount: formatCurrency(sum(unpaid, "payable")) })}\n` +
       unpaid.map((s) => `• ${s.name}: ${formatCurrency(s.payable)}`).join("\n")
     );
   }
 
-  if (has("overdue", "late")) {
+  if (has("overdue", "late", "ओवरड्यू", "देरी")) {
     const late = invoices.filter((i) => statusOf(i) === "Overdue");
-    if (!late.length) return "No invoices are overdue.";
+    if (!late.length) return t("No invoices are overdue.");
     return late
-      .map((i) => `• ${i.id}, ${i.customer}: ${formatCurrency(i.amount)}`)
+      .map((i) => `• ${i.id}, ${i.customer}: ${formatCurrency(balanceOf(i))}`)
       .join("\n");
   }
 
-  if (has("owes", "due", "pending", "collect")) {
+  if (has("owes", "due", "pending", "collect", "बकाया", "वसूल")) {
     const owing = dues(data).filter((c) => c.due > 0);
-    if (!owing.length) return "Nobody owes you money.";
+    if (!owing.length) return t("Nobody owes you money.");
     return (
-      `Total to collect: ${formatCurrency(sum(owing, "due"))}\n` +
+      `${t("Total to collect: {amount}", { amount: formatCurrency(sum(owing, "due")) })}\n` +
       owing
         .slice(0, 5)
         .map((c) => `• ${c.name}: ${formatCurrency(c.due)}`)
@@ -68,15 +71,22 @@ export const askAssistant = async (question, data) => {
     );
   }
 
-  if (has("stock", "reorder", "inventory")) {
+  if (has("stock", "reorder", "inventory", "स्टॉक")) {
     const low = products.filter((p) => p.stock <= p.min);
-    if (!low.length) return "Nothing is low in stock.";
-    return low.map((p) => `• ${p.name}: ${p.stock} left`).join("\n");
+    if (!low.length) return t("Nothing is low in stock.");
+    return low
+      .map((p) => `• ${t("{name}: {count} left", { name: p.name, count: p.stock })}`)
+      .join("\n");
   }
 
-  if (has("sales", "billed", "revenue")) {
-    return `You have billed ${formatCurrency(sum(invoices, "amount"))} across ${invoices.length} invoices.`;
+  if (has("sales", "billed", "revenue", "बिक्री", "बिल")) {
+    return t("You have billed {amount} across {count} invoices.", {
+      amount: formatCurrency(sum(invoices, "amount")),
+      count: invoices.length,
+    });
   }
 
-  return "I can answer questions about dues, overdue invoices, stock, suppliers and total billing. You can also ask about a customer or product by its full name.";
+  return t(
+    "I can answer questions about dues, overdue invoices, stock, suppliers and total billing. You can also ask about a customer or product by its full name.",
+  );
 };

@@ -4,10 +4,15 @@ import DataTable, { Badge } from "../../Components/DataTable";
 import FormModal from "../../Components/FormModal";
 import ConfirmModal from "../../Components/ConfirmModal";
 import RowActions from "../../Components/RowActions";
+import CsvTools from "../../Components/CsvTools";
+import StatementModal from "../../Components/StatementModal";
 import { useData } from "../../context/DataContext";
+import { t } from "../../i18n";
 import { customerSchema } from "../../schemas/forms";
 import { STATES } from "../../utilities/gst";
 import { formatCurrency } from "../../utilities/formatCurrency";
+import { listCsv } from "../../utilities/csv";
+import { customerDue } from "../../utilities/payments";
 
 const fields = [
   { name: "name", label: "Customer name" },
@@ -23,6 +28,13 @@ const CustomersPage = () => {
   const { customers, invoices, save, remove } = useData();
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [viewing, setViewing] = useState(null);
+  const csv = listCsv({
+    noun: "customer",
+    fields,
+    schema: customerSchema,
+    matchBy: "name",
+  });
 
   const saveCustomer = (values) =>
     save("customers", {
@@ -31,31 +43,28 @@ const CustomersPage = () => {
       balance: Number(values.balance),
     });
 
-  // Balance = opening balance + unpaid invoices
-  const rows = customers.map((c) => {
-    const own = invoices.filter((i) => i.customerId === c.id);
-    const unpaid = own
-      .filter((i) => !i.paid)
-      .reduce((sum, i) => sum + i.amount, 0);
-    return { ...c, count: own.length, due: c.balance + unpaid };
-  });
+  const rows = customers.map((c) => ({
+    ...c,
+    count: invoices.filter((i) => i.customerId === c.id).length,
+    due: customerDue(c, invoices),
+  }));
 
   const columns = [
     {
-      label: "Customer",
+      label: t("Customer"),
       render: (c) => <span className="font-medium">{c.name}</span>,
     },
-    { label: "Company", render: (c) => c.company },
-    { label: "Phone", render: (c) => c.phone },
-    { label: "Invoices", right: true, render: (c) => c.count },
+    { label: t("Company"), render: (c) => c.company },
+    { label: t("Phone"), render: (c) => c.phone },
+    { label: t("Invoices"), right: true, render: (c) => c.count },
     {
-      label: "Balance",
+      label: t("Balance"),
       right: true,
       render: (c) =>
         c.due > 0 ? (
           <Badge tone="warn">{formatCurrency(c.due)}</Badge>
         ) : (
-          <Badge tone="good">Clear</Badge>
+          <Badge tone="good">{t("Clear")}</Badge>
         ),
     },
     {
@@ -64,6 +73,9 @@ const CustomersPage = () => {
       render: (c) => (
         <RowActions
           label={c.name}
+          onView={() => setViewing(c)}
+          viewLabel={t("Statement")}
+          viewName={t("Statement for {name}", { name: c.name })}
           onEdit={() => setEditing(c)}
           onDelete={() => setDeleting(c)}
         />
@@ -73,12 +85,12 @@ const CustomersPage = () => {
 
   return (
     <AppLayout
-      title="Customers"
-      subtitle="Who buys from you and who still has to pay"
-      action="Add customer"
+      title={t("Customers")}
+      subtitle={t("Who buys from you and who still has to pay")}
+      action={t("Add customer")}
       modal={(close) => (
         <FormModal
-          title="Add customer"
+          title={t("Add customer")}
           fields={fields}
           schema={customerSchema}
           onSave={saveCustomer}
@@ -86,10 +98,10 @@ const CustomersPage = () => {
         />
       )}
       stats={[
-        ["Total customers", rows.length],
-        ["With dues", rows.filter((c) => c.due > 0).length],
+        [t("Total customers"), rows.length],
+        [t("With dues"), rows.filter((c) => c.due > 0).length],
         [
-          "Outstanding",
+          t("Outstanding"),
           formatCurrency(rows.reduce((sum, c) => sum + c.due, 0)),
         ],
       ]}
@@ -98,13 +110,17 @@ const CustomersPage = () => {
         columns={columns}
         rows={rows}
         searchKeys={["name", "company", "phone"]}
-        placeholder="Search customers"
-        emptyText="No customers yet. Add your first one."
+        placeholder={t("Search customers")}
+        emptyText={t("No customers yet. Add your first one.")}
+        tools={<CsvTools type="customers" format={csv} />}
       />
 
+      {viewing && (
+        <StatementModal customer={viewing} onClose={() => setViewing(null)} />
+      )}
       {editing && (
         <FormModal
-          title="Edit customer"
+          title={t("Edit customer")}
           fields={fields}
           schema={customerSchema}
           record={editing}
@@ -114,8 +130,17 @@ const CustomersPage = () => {
       )}
       {deleting && (
         <ConfirmModal
-          title="Delete customer?"
-          message={`${deleting.name} will be removed. Their invoices are kept${deleting.due > 0 ? `, and they still owe ${formatCurrency(deleting.due)}` : ""}.`}
+          title={t("Delete customer?")}
+          message={
+            deleting.due > 0
+              ? t(
+                  "{name} will be removed. Their invoices are kept, and they still owe {amount}.",
+                  { name: deleting.name, amount: formatCurrency(deleting.due) },
+                )
+              : t("{name} will be removed. Their invoices are kept.", {
+                  name: deleting.name,
+                })
+          }
           onConfirm={() => remove("customers", deleting.id)}
           onClose={() => setDeleting(null)}
         />

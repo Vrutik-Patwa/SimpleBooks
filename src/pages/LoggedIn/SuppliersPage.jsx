@@ -4,9 +4,12 @@ import DataTable, { Badge } from "../../Components/DataTable";
 import FormModal from "../../Components/FormModal";
 import ConfirmModal from "../../Components/ConfirmModal";
 import RowActions from "../../Components/RowActions";
+import CsvTools from "../../Components/CsvTools";
 import { useData } from "../../context/DataContext";
+import { t } from "../../i18n";
 import { supplierSchema } from "../../schemas/forms";
 import { formatCurrency } from "../../utilities/formatCurrency";
+import { listCsv } from "../../utilities/csv";
 
 const fields = [
   { name: "name", label: "Supplier name" },
@@ -20,25 +23,31 @@ const SuppliersPage = () => {
   const { suppliers, save, remove } = useData();
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const csv = listCsv({
+    noun: "supplier",
+    fields,
+    schema: supplierSchema,
+    matchBy: "name",
+  });
 
   const saveSupplier = (values) =>
     save("suppliers", { ...values, payable: Number(values.payable) });
 
   const columns = [
     {
-      label: "Supplier",
+      label: t("Supplier"),
       render: (s) => <span className="font-medium">{s.name}</span>,
     },
-    { label: "Contact person", render: (s) => s.contact },
-    { label: "Phone", render: (s) => s.phone },
+    { label: t("Contact person"), render: (s) => s.contact },
+    { label: t("Phone"), render: (s) => s.phone },
     {
-      label: "You owe",
+      label: t("You owe"),
       right: true,
       render: (s) =>
         s.payable > 0 ? (
           <Badge tone="warn">{formatCurrency(s.payable)}</Badge>
         ) : (
-          <Badge tone="good">Settled</Badge>
+          <Badge tone="good">{t("Settled")}</Badge>
         ),
     },
     {
@@ -56,12 +65,12 @@ const SuppliersPage = () => {
 
   return (
     <AppLayout
-      title="Suppliers"
-      subtitle="Who you buy from and what you owe them"
-      action="Add supplier"
+      title={t("Suppliers")}
+      subtitle={t("Who you buy from and what you owe them")}
+      action={t("Add supplier")}
       modal={(close) => (
         <FormModal
-          title="Add supplier"
+          title={t("Add supplier")}
           fields={fields}
           schema={supplierSchema}
           onSave={saveSupplier}
@@ -69,10 +78,10 @@ const SuppliersPage = () => {
         />
       )}
       stats={[
-        ["Total suppliers", suppliers.length],
-        ["Pending payments", suppliers.filter((s) => s.payable > 0).length],
+        [t("Total suppliers"), suppliers.length],
+        [t("Pending payments"), suppliers.filter((s) => s.payable > 0).length],
         [
-          "Amount payable",
+          t("Amount payable"),
           formatCurrency(suppliers.reduce((sum, s) => sum + s.payable, 0)),
         ],
       ]}
@@ -81,13 +90,14 @@ const SuppliersPage = () => {
         columns={columns}
         rows={suppliers}
         searchKeys={["name", "contact", "phone"]}
-        placeholder="Search suppliers"
-        emptyText="No suppliers yet. Add your first one."
+        placeholder={t("Search suppliers")}
+        emptyText={t("No suppliers yet. Add your first one.")}
+        tools={<CsvTools type="suppliers" format={csv} />}
       />
 
       {editing && (
         <FormModal
-          title="Edit supplier"
+          title={t("Edit supplier")}
           fields={fields}
           schema={supplierSchema}
           record={editing}
@@ -97,8 +107,8 @@ const SuppliersPage = () => {
       )}
       {deleting && (
         <ConfirmModal
-          title="Delete supplier?"
-          message={`${deleting.name} will be removed.`}
+          title={t("Delete supplier?")}
+          message={t("{name} will be removed.", { name: deleting.name })}
           onConfirm={() => remove("suppliers", deleting.id)}
           onClose={() => setDeleting(null)}
         />

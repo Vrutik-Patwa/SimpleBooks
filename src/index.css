@@ -16,8 +16,9 @@ input[type="number"] {
 }
 /* Card Turning effect */
 .card {
-  width: 270px;
-  height: 270px;
+  /* 2rem is the home page's side padding, so small phones get a narrower card */
+  width: min(300px, 100vw - 2rem);
+  aspect-ratio: 1;
   perspective: 1000px;
 }
 

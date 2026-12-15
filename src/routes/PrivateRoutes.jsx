@@ -1,9 +1,7 @@
 import { Navigate, Outlet } from "react-router-dom";
+import { isAuthed } from "./auth";
 
-const PrivateRoute = () => {
-  const isAuthenticated = !!localStorage.getItem("token");
-
-  return isAuthenticated ? <Outlet /> : <Navigate to="/signin" replace />;
-};
+const PrivateRoute = () =>
+  isAuthed() ? <Outlet /> : <Navigate to="/signin" replace />;
 
 export default PrivateRoute;

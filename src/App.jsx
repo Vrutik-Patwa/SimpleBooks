@@ -1,61 +1,192 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
 
 import { ThemeProvider } from "./context/themeContext";
-import { DataProvider } from "./context/DataContext";
-import ChatBot from "./Components/ChatBot";
+import { DataProvider, useData } from "./context/DataContext";
+import { LanguageProvider } from "./context/LanguageContext";
+import { t } from "./i18n";
+import ErrorBoundary from "./Components/ErrorBoundary";
+import PublicLayout from "./routes/PublicLayout";
+import SidebarLayout from "./routes/SidebarLayout";
 
 import PrivateRoute from "./routes/PrivateRoutes";
 import PublicRoute from "./routes/PublicRoute";
+import { isAuthed } from "./routes/auth";
 
-// Public pages
-import Signin from "./pages/Signin";
-import Pricing from "./pages/Pricing";
-import Features from "./pages/Features";
-import Customers from "./pages/Customers";
-import NotFound from "./pages/NotFound";
+// Pages load the first time they are opened, so the first visit downloads less
+const ChatBot = lazy(() => import("./Components/ChatBot"));
 
-// Private pages
-import HomePage from "./pages/LoggedIn/HomePage";
-import DashboardPage from "./pages/LoggedIn/DashBoardPage";
-import CustomersPage from "./pages/LoggedIn/CustomersPage";
-import InventoryPage from "./pages/LoggedIn/InventoryPage";
-import InvoicesPage from "./pages/LoggedIn/InvoicesPage";
-import SuppliersPage from "./pages/LoggedIn/SuppliersPage";
-import ProfilePage from "./pages/LoggedIn/ProfilePage";
+// Logged-out pages
+const Signin = lazy(() => import("./pages/Signin"));
+const Signup = lazy(() => import("./pages/Signup"));
+const Pricing = lazy(() => import("./pages/Pricing"));
+const Features = lazy(() => import("./pages/Features"));
+const Home = lazy(() => import("./pages/Home"));
+const Inventory = lazy(() => import("./pages/Inventory"));
+const Invoicing = lazy(() => import("./pages/Invoicing"));
+const Customers = lazy(() => import("./pages/Customers"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
-// Same URL, different page depending on login
-const CustomersRoute = () =>
-  localStorage.getItem("token") ? <CustomersPage /> : <Customers />;
+// Logged-in pages
+const HomePage = lazy(() => import("./pages/LoggedIn/HomePage"));
+const DashboardPage = lazy(() => import("./pages/LoggedIn/DashBoardPage"));
+const CustomersPage = lazy(() => import("./pages/LoggedIn/CustomersPage"));
+const InventoryPage = lazy(() => import("./pages/LoggedIn/InventoryPage"));
+const InvoicesPage = lazy(() => import("./pages/LoggedIn/InvoicesPage"));
+const SuppliersPage = lazy(() => import("./pages/LoggedIn/SuppliersPage"));
+const ProfilePage = lazy(() => import("./pages/LoggedIn/ProfilePage"));
+const PricingPage = lazy(() => import("./pages/LoggedIn/PricingPage"));
+
+// These pages have no navbar of their own.
+const guestPreview = (Page) => {
+  const Preview = () => (
+    <PublicLayout>
+      <Page />
+    </PublicLayout>
+  );
+  return Preview;
+};
+
+const GuestSignin = guestPreview(Signin);
+const GuestSignup = guestPreview(Signup);
+const GuestHome = guestPreview(Home);
+const GuestInventory = guestPreview(Inventory);
+const GuestInvoicing = guestPreview(Invoicing);
+const GuestCustomers = guestPreview(Customers);
+const GuestPricing = guestPreview(Pricing);
+const GuestFeatures = guestPreview(Features);
+
+// Same URL, different page. Location is read so login/logout navigation picks again.
+const GuestOrUser = ({ guest, user }) => {
+  useLocation();
+  return isAuthed() ? user : guest;
+};
+
+const AdminOnly = ({ children }) =>
+  useData().isAdmin ? children : <Navigate to="/home" replace />;
+
+const titles = {
+  "/": "Home",
+  "/home": "Home",
+  "/dashboard": "Dashboard",
+  "/invoicing": "Invoices",
+  "/inventory": "Inventory",
+  "/customers": "Customers",
+  "/suppliers": "Suppliers",
+  "/profile": "Profile",
+  "/signin": "Sign in",
+  "/signup": "Sign up",
+  "/pricing": "Pricing",
+  "/features": "Features",
+};
+
+const AppRoutes = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    document.title = `${t(titles[pathname] ?? "Page not found")} · SimpleBooks`;
+  }, [pathname]);
+
+  return (
+    <ErrorBoundary resetKey={pathname}>
+      <Suspense fallback={null}>
+        <Routes>
+          {/* Logged-out only. Signed-in visitors are sent into the app. */}
+          <Route element={<PublicRoute />}>
+            <Route path="/signin" element={<GuestSignin />} />
+            <Route path="/signup" element={<GuestSignup />} />
+            <Route path="/features" element={<GuestFeatures />} />
+          </Route>
+
+          <Route element={<SidebarLayout />}>
+            {/* Logged-in only. Guests are sent to sign in. */}
+            <Route element={<PrivateRoute />}>
+              <Route path="/suppliers" element={<SuppliersPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+            </Route>
+
+            {/* Shared URLs from the marketing nav and the app sidebar. */}
+            <Route
+              path="/home"
+              element={<GuestOrUser guest={<GuestHome />} user={<HomePage />} />}
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <GuestOrUser
+                  guest={<GuestFeatures />}
+                  user={<DashboardPage />}
+                />
+              }
+            />
+            <Route
+              path="/inventory"
+              element={
+                <GuestOrUser
+                  guest={<GuestInventory />}
+                  user={<InventoryPage />}
+                />
+              }
+            />
+            <Route
+              path="/invoicing"
+              element={
+                <GuestOrUser
+                  guest={<GuestInvoicing />}
+                  user={<InvoicesPage />}
+                />
+              }
+            />
+            <Route
+              path="/customers"
+              element={
+                <GuestOrUser
+                  guest={<GuestCustomers />}
+                  user={<CustomersPage />}
+                />
+              }
+            />
+            <Route
+              path="/pricing"
+              element={
+                <GuestOrUser
+                  guest={<GuestPricing />}
+                  user={
+                    <AdminOnly>
+                      <PricingPage />
+                    </AdminOnly>
+                  }
+                />
+              }
+            />
+          </Route>
+
+          <Route path="/" element={<Navigate to="/home" replace />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+      <Suspense fallback={null}>
+        <ChatBot />
+      </Suspense>
+    </ErrorBoundary>
+  );
+};
 
 function App() {
   return (
     <ThemeProvider>
       <DataProvider>
-        <BrowserRouter>
-          <Routes>
-            {/* Logged-out routes */}
-            <Route element={<PublicRoute />}>
-              <Route path="/signin" element={<Signin />} />
-              <Route path="/pricing" element={<Pricing />} />
-              <Route path="/features" element={<Features />} />
-            </Route>
-
-            {/* Logged-in routes */}
-            <Route element={<PrivateRoute />}>
-              <Route path="/home" element={<HomePage />} />
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/inventory" element={<InventoryPage />} />
-              <Route path="/invoicing" element={<InvoicesPage />} />
-              <Route path="/suppliers" element={<SuppliersPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-            </Route>
-
-            <Route path="/customers" element={<CustomersRoute />} />
-            <Route path="/" element={<Navigate to="/home" replace />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-          <ChatBot />
-        </BrowserRouter>
+        <LanguageProvider>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </LanguageProvider>
       </DataProvider>
     </ThemeProvider>
   );

@@ -6,37 +6,38 @@ import {
   TruckIcon,
   UserPlusIcon,
 } from "@heroicons/react/24/outline";
-import SideBar from "../../Components/SideBar";
 import User from "../../UI/User";
 import { useTheme } from "../../context/themeContext";
 import { muted, panel } from "../../Components/AppLayout";
 import { statusOf, useData } from "../../context/DataContext";
+import { t } from "../../i18n";
 import { formatCurrency } from "../../utilities/formatCurrency";
+import { formatDate } from "../../utilities/formatDate";
+import { balanceOf } from "../../utilities/payments";
+import { currentUserName } from "../../routes/auth";
 
-const userName = "there"; // replace with the logged-in user's name
-
-const actions = [
+const shortcuts = () => [
   {
-    title: "Invoices",
-    text: "Bill a customer",
+    title: t("Invoices"),
+    text: t("Bill a customer"),
     to: "/invoicing",
     icon: DocumentPlusIcon,
   },
   {
-    title: "Customers",
-    text: "See who owes you",
+    title: t("Customers"),
+    text: t("See who owes you"),
     to: "/customers",
     icon: UserPlusIcon,
   },
   {
-    title: "Inventory",
-    text: "Check your stock",
+    title: t("Inventory"),
+    text: t("Check your stock"),
     to: "/inventory",
     icon: CubeIcon,
   },
   {
-    title: "Suppliers",
-    text: "See what you owe",
+    title: t("Suppliers"),
+    text: t("See what you owe"),
     to: "/suppliers",
     icon: TruckIcon,
   },
@@ -44,15 +45,16 @@ const actions = [
 
 const greeting = () => {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return t("Good morning");
+  if (hour < 17) return t("Good afternoon");
+  return t("Good evening");
 };
 
 const HomePage = () => {
   const { theme } = useTheme();
   const [done, setDone] = useState([]);
   const { invoices, products, suppliers } = useData();
+  const firstName = currentUserName().split(" ")[0];
 
   // Built from your data
   const tasks = [
@@ -60,75 +62,91 @@ const HomePage = () => {
       .filter((i) => statusOf(i) === "Overdue")
       .map((i) => ({
         id: i.id,
-        text: `Follow up with ${i.customer}`,
-        detail: `${formatCurrency(i.amount)} is overdue`,
+        text: t("Follow up with {name}", { name: i.customer }),
+        detail: t("{amount} is overdue", { amount: formatCurrency(balanceOf(i)) }),
         to: "/invoicing",
       })),
     ...products
       .filter((p) => p.stock <= p.min)
       .map((p) => ({
         id: p.id,
-        text: `Reorder ${p.name}`,
-        detail: p.stock > 0 ? `Only ${p.stock} left` : "Out of stock",
+        text: t("Reorder {name}", { name: p.name }),
+        detail:
+          p.stock > 0 ? t("Only {count} left", { count: p.stock }) : t("Out of stock"),
         to: "/inventory",
       })),
     ...suppliers
       .filter((s) => s.payable > 0)
       .map((s) => ({
         id: s.id,
-        text: `Pay ${s.name}`,
-        detail: `You owe ${formatCurrency(s.payable)}`,
+        text: t("Pay {name}", { name: s.name }),
+        detail: t("You owe {amount}", { amount: formatCurrency(s.payable) }),
         to: "/suppliers",
       })),
   ];
-  const activity = [...invoices]
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 3)
-    .map((i) => [
-      `Invoice ${i.id} for ${i.customer}, ${formatCurrency(i.amount)}`,
-      new Date(i.date).toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
+  const activity = [
+    ...invoices.map((i) => ({
+      key: i.id,
+      date: i.date,
+      text: t("Invoice {id} for {customer}, {amount}", {
+        id: i.id,
+        customer: i.customer,
+        amount: formatCurrency(i.amount),
       }),
-    ]);
+    })),
+    ...invoices.flatMap((i) =>
+      i.payments.map((p) => ({
+        key: `${i.id}-${p.id}`,
+        date: p.date,
+        text: t("Payment from {customer}, {amount} ({mode})", {
+          customer: i.customer,
+          amount: formatCurrency(p.amount),
+          mode: t(p.mode),
+        }),
+      })),
+    ),
+  ]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 3);
 
-  const doneCount = tasks.filter((t) => done.includes(t.id)).length;
+  const doneCount = tasks.filter((task) => done.includes(task.id)).length;
   const left = tasks.length - doneCount;
   const toggle = (id) =>
     setDone((list) =>
       list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
     );
-  const today = new Date().toLocaleDateString("en-IN", {
+  const today = formatDate(new Date(), {
     weekday: "long",
     day: "numeric",
     month: "long",
   });
 
   return (
-    <main className={`${theme} h-screen w-full flex relative`}>
-      <SideBar />
+    <main className={`${theme} relative flex min-w-0 flex-1`}>
       <div className="flex-1 min-w-0 overflow-y-auto bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-16 md:pt-8 pb-8 space-y-8">
           <header className="flex items-start justify-between gap-4">
             <div>
               <p className={`text-sm ${muted}`}>{today}</p>
               <h1 className="mt-1 text-3xl font-bold font-spaceGrotesk">
-                {greeting()}, {userName}
+                {greeting()}, {firstName}
               </h1>
               <p className={`mt-1 ${muted}`} aria-live="polite">
                 {left === 0
-                  ? "You are all caught up."
-                  : `${left} ${left === 1 ? "thing needs" : "things need"} your attention.`}
+                  ? t("You are all caught up.")
+                  : left === 1
+                    ? t("1 thing needs your attention.")
+                    : t("{count} things need your attention.", { count: left })}
               </p>
             </div>
             <User />
           </header>
 
           <nav
-            aria-label="Shortcuts"
+            aria-label={t("Shortcuts")}
             className="grid grid-cols-2 lg:grid-cols-4 gap-4"
           >
-            {actions.map(({ title, text, to, icon: Icon }) => (
+            {shortcuts().map(({ title, text, to, icon: Icon }) => (
               <Link
                 key={to}
                 to={to}
@@ -146,9 +164,9 @@ const HomePage = () => {
           <div className="grid lg:grid-cols-5 gap-6">
             <section className={`${panel} p-6 lg:col-span-3`}>
               <div className="flex items-center justify-between">
-                <h2 className="font-semibold">To do today</h2>
+                <h2 className="font-semibold">{t("To do today")}</h2>
                 <span className={`text-sm ${muted}`}>
-                  {doneCount} of {tasks.length} done
+                  {t("{done} of {total} done", { done: doneCount, total: tasks.length })}
                 </span>
               </div>
               <div className="my-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
@@ -184,7 +202,7 @@ const HomePage = () => {
                         to={task.to}
                         className="font-medium text-indigo-600 dark:text-indigo-400"
                       >
-                        Open
+                        {t("Open")}
                       </Link>
                     </li>
                   );
@@ -193,13 +211,15 @@ const HomePage = () => {
             </section>
 
             <section className={`${panel} p-6 lg:col-span-2`}>
-              <h2 className="font-semibold">Recent activity</h2>
+              <h2 className="font-semibold">{t("Recent activity")}</h2>
               <ol className="mt-4 space-y-5 border-l border-slate-200 dark:border-slate-700">
-                {activity.map(([text, date]) => (
-                  <li key={text} className="relative pl-5 text-sm">
+                {activity.map(({ key, date, text }) => (
+                  <li key={key} className="relative pl-5 text-sm">
                     <span className="absolute -left-[5px] top-1.5 size-2.5 rounded-full bg-indigo-600" />
                     <p>{text}</p>
-                    <p className={`text-xs ${muted}`}>{date}</p>
+                    <p className={`text-xs ${muted}`}>
+                      {formatDate(date, { day: "numeric", month: "short" })}
+                    </p>
                   </li>
                 ))}
               </ol>
@@ -207,7 +227,7 @@ const HomePage = () => {
                 to="/dashboard"
                 className="mt-6 block rounded-lg bg-indigo-600 py-2 text-center text-sm font-semibold text-white hover:bg-indigo-700"
               >
-                Open dashboard
+                {t("Open dashboard")}
               </Link>
             </section>
           </div>

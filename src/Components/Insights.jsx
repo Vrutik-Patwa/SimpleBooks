@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useData } from "../context/DataContext";
+import { t } from "../i18n";
 import { analyse } from "../utilities/insights";
+import { forecast } from "../utilities/forecast";
+import Forecast from "./Forecast";
 
 const tones = {
   good: "border-emerald-500",
@@ -10,13 +13,14 @@ const tones = {
 
 const Insights = () => {
   const data = useData();
-  const [insights, setInsights] = useState(null);
+  const [result, setResult] = useState(null);
   const [status, setStatus] = useState("idle"); // idle, loading or error
+  const insights = result?.insights;
 
   const run = async () => {
     setStatus("loading");
     try {
-      setInsights(await analyse(data));
+      setResult({ insights: await analyse(data), forecast: forecast(data) });
       setStatus("idle");
     } catch {
       setStatus("error");
@@ -30,9 +34,11 @@ const Insights = () => {
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Business insights</h2>
+          <h2 className="font-semibold">{t("Business insights")}</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            What needs your attention, from your invoices and stock
+            {t(
+              "What needs your attention and what to expect next, from your invoices and stock",
+            )}
           </p>
         </div>
         <button
@@ -42,20 +48,20 @@ const Insights = () => {
           className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
         >
           {status === "loading"
-            ? "Analysing..."
-            : insights
-              ? "Refresh"
-              : "Analyse"}
+            ? t("Analysing...")
+            : result
+              ? t("Refresh")
+              : t("Analyse")}
         </button>
       </div>
 
       {status === "error" && (
         <p className="mt-4 text-sm text-rose-600">
-          Could not analyse your data. Try again.
+          {t("Could not analyse your data. Try again.")}
         </p>
       )}
       {insights?.length === 0 && (
-        <p className="mt-4 text-sm">Nothing needs attention right now.</p>
+        <p className="mt-4 text-sm">{t("Nothing needs attention right now.")}</p>
       )}
 
       {insights?.length > 0 && (
@@ -70,6 +76,8 @@ const Insights = () => {
           ))}
         </ul>
       )}
+
+      {result && <Forecast result={result.forecast} />}
     </section>
   );
 };
