@@ -1,0 +1,57 @@
+# Render Blueprint: SimpleBooks as one web service built from the Dockerfile, with its PostgreSQL
+# database, both in Singapore. In the Render Dashboard choose New > Blueprint and pick this
+# repository. It asks for the secrets below; leave out any you don't have yet, and that feature
+# stays off until you add it on the service's Environment page.
+services:
+  - type: web
+    name: simplebooks
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    branch: main
+    healthCheckPath: /api/health
+    # A push to main deploys once the CI checks pass
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: PORT
+        value: 8080
+      - key: ConnectionStrings__SimpleBooks
+        fromDatabase:
+          name: simplebooks-db
+          property: connectionString
+      # Traffic reaches Render through Cloudflare, which puts the visitor's address in this header
+      - key: Proxy__ClientIpHeader
+        value: CF-Connecting-IP
+      - key: Gemini__ApiKey
+        sync: false
+      - key: Stripe__SecretKey
+        sync: false
+      - key: Stripe__WebhookSecret
+        sync: false
+      - key: Stripe__Prices__pro__monthly
+        sync: false
+      - key: Stripe__Prices__pro__yearly
+        sync: false
+      - key: Stripe__Prices__business__monthly
+        sync: false
+      - key: Stripe__Prices__business__yearly
+        sync: false
+      - key: Email__Smtp__Host
+        sync: false
+      - key: Email__Smtp__Username
+        sync: false
+      - key: Email__Smtp__Password
+        sync: false
+      - key: Email__From
+        sync: false
+
+databases:
+  - name: simplebooks-db
+    region: singapore
+    plan: 0.1c-256mb
+    postgresMajorVersion: "17"
+    databaseName: simplebooks
+    # Only services in this Render workspace can reach it
+    ipAllowList: []

@@ -9,6 +9,7 @@ let accounts;
 let user;
 let shop;
 let gemini;
+let stripe;
 let lastId = 0;
 
 export const reset = () => {
@@ -16,8 +17,22 @@ export const reset = () => {
   user = null;
   shop = sampleShop();
   gemini = null;
+  stripe = { opened: [], paid: null };
 };
 reset();
+
+// How paid plans are had: "stripe", "demo" or "off", as the server says
+export const billingIs = (billing) => {
+  shop.subscription = { ...shop.subscription, billing };
+};
+
+// The Stripe pages the app went to, such as { page: "checkout", plan: "pro", period: "monthly" }
+export const stripeOpened = () => copy(stripe.opened);
+
+// Stripe tells the server about a payment, which the app sees the next time it asks
+export const stripeConfirms = (plan, period) => {
+  stripe.paid = { plan, period, since: today(), via: "stripe" };
+};
 
 // What the server says for Gemini: { text, insights } to answer, or { status } to fail. Until
 // this is called, AI answers aren't set up, as on a server without a Gemini key.
@@ -262,8 +277,25 @@ export const api = {
   },
 
   async setPlan({ plan, period }) {
-    shop.subscription = plan === "free" ? { plan } : { plan, period, since: today(), via: "demo" };
+    const { billing } = shop.subscription;
+    shop.subscription =
+      plan === "free" ? { plan, billing } : { plan, period, since: today(), via: "demo", billing };
     return copy(shop.subscription);
+  },
+
+  async subscription() {
+    if (stripe.paid) shop.subscription = { ...stripe.paid, billing: shop.subscription.billing };
+    return copy(shop.subscription);
+  },
+
+  async checkout(plan, period) {
+    stripe.opened.push({ page: "checkout", plan, period });
+    return { url: "https://checkout.stripe.com/c/pay/cs_test" };
+  },
+
+  async billingPortal() {
+    stripe.opened.push({ page: "billing" });
+    return { url: "https://billing.stripe.com/p/session/test" };
   },
 
   async setStaffRole(id, role) {

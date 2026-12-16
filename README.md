@@ -93,7 +93,7 @@ To use it for your own business, choose **Sign up** and give your company's name
 - Admins add their staff on the Profile page. Give someone a password, or send them an invite link so they choose their own. The link is emailed to them, and can be copied or sent on WhatsApp too. It works once, for 7 days.
 - Forgot your password? The sign-in page emails a link to choose a new one, which works once, within 2 hours.
 - Admin and staff roles, changed on the Profile page and enforced by the server.
-- A pricing page whose paid plans take payment through [Stripe Payment Links](https://stripe.com/payments/payment-links).
+- A pricing page whose paid plans are bought through [Stripe Checkout](https://stripe.com/payments/checkout). A plan starts only once Stripe confirms the payment to the server, and Stripe's billing page changes or cancels it.
 - A chat assistant, powered by Gemini, that answers questions such as "Who owes me the most?" or "How did sales this month compare with last month?" from your figures, in English or Hindi, and understands follow-up questions.
 - Dark mode that's remembered between visits, layouts for phones, and pages that only load when opened.
 
@@ -122,7 +122,7 @@ To use it for your own business, choose **Sign up** and give your company's name
 
 - Signing up doesn't check that the email address is yours. With a mistyped address, whoever owns it could reset the password.
 - Google, X and GitHub only sign in accounts that were made with them. Staff, who join with an invite link, and anyone who signed up with an email, use their password.
-- Stripe payments aren't verified by the server. The plan switches when Stripe sends the customer back, where a real setup would wait for a Stripe webhook.
+- Stripe is [invite-only for businesses in India](https://support.stripe.com/questions/stripe-accounts-are-invite-only-in-india). Without a Stripe account, a live server offers the Free plan only.
 - Payments made with the UPI QR code have to be recorded by hand. Nothing tells the app that the money arrived, which would need a payment gateway.
 - Without a Gemini key, or once a company's AI answers for the day are used up, the assistant and the insights fall back to fixed rules and keyword matching.
 - On Gemini's free tier, Google can use what's sent to it to improve its products, and that includes customers' names and amounts. For real businesses, use a key from a Google Cloud project with billing turned on.
@@ -130,12 +130,29 @@ To use it for your own business, choose **Sign up** and give your company's name
 
 ## Configuration
 
-Everything works without configuration. The server's settings are in [Server](#server). To take payments through Stripe, copy [`client/.env.example`](client/.env.example) to `client/.env.local`, fill in the values it describes and restart `npm run dev`.
+Everything works without configuration. The server's settings are in [Server](#server), and [Deploying to Render](#deploying-to-render) puts it online.
 
-| Variable | What it does |
-| --- | --- |
-| `VITE_STRIPE_PRO_MONTHLY`, `VITE_STRIPE_PRO_YEARLY`, `VITE_STRIPE_BUSINESS_MONTHLY`, `VITE_STRIPE_BUSINESS_YEARLY` | Payment Links for the paid plans. Stripe's test mode works. Plans without a link switch without a payment |
-| `VITE_STRIPE_PORTAL` | Optional customer portal link, so subscribers can change or cancel their plan |
+### Taking payments with Stripe
+
+Paid plans are bought through Stripe Checkout, which the server opens for the signed-in business. A plan changes only when Stripe's signed webhook says a subscription changed, and the server then asks Stripe for the subscription itself, so the plan always matches what Stripe has. Until Stripe is set up, a guest's sample shop and development switch plans without a payment, and a live server offers the Free plan only.
+
+1. In the [Stripe Dashboard](https://dashboard.stripe.com), where test mode is fine to start, add a product for Pro and one for Business. Give each a monthly and a yearly recurring price in rupees, matching [`plans.js`](client/src/utilities/plans.js).
+2. Add a webhook endpoint at `https://<your app>/api/billing/webhook` for the events `checkout.session.completed`, `customer.subscription.updated` and `customer.subscription.deleted`.
+3. In the customer portal settings, allow cancelling, and switching between your prices if people should change plans there.
+4. Give the server the secret key, the webhook's signing secret and the four price ids:
+
+```bash
+cd server
+dotnet user-secrets set "Stripe:SecretKey" "sk_test_..." --project SimpleBooks.Api
+dotnet user-secrets set "Stripe:WebhookSecret" "whsec_..." --project SimpleBooks.Api
+dotnet user-secrets set "Stripe:Prices:pro:monthly" "price_..." --project SimpleBooks.Api
+```
+
+Set `pro:yearly`, `business:monthly` and `business:yearly` the same way.
+
+- To get webhooks on your computer, run the [Stripe CLI](https://docs.stripe.com/stripe-cli) with `stripe listen --forward-to localhost:5080/api/billing/webhook`, and use the signing secret it prints.
+- On a live server, set them as environment variables such as `Stripe__SecretKey` and `Stripe__Prices__pro__monthly`.
+- Stripe handles India's rules for recurring payments, such as the notice before each charge, on its subscriptions.
 
 ### Sending emails
 
@@ -158,7 +175,7 @@ dotnet user-secrets set "Email:From" "SimpleBooks <no-reply@yourdomain.com>" --p
 
 - `Email:Smtp:Port` is 587 unless you set it. Port 465 is encrypted from the start, and any other port has to switch to encryption before the password is sent.
 - `Email:From` has to be an address the service lets you send from, which usually means confirming your domain with it first.
-- Links in emails start with `App:Url`, the address people open the app at. Development uses http://localhost:5173. On a live server, set it and the email settings as environment variables, such as `App__Url` and `Email__Smtp__Host`.
+- Links in emails start with `App:Url`, the address people open the app at. Development uses http://localhost:5173, and Render gives its own address until you set one. On a live server, set the email settings as environment variables, such as `Email__Smtp__Host`.
 - To check the settings without emailing anyone, run a test inbox with `dotnet tool exec Rnwood.Smtp4dev --yes -- --smtpport=2525`, set `Email:Smtp:Host` to `localhost` and `Email:Smtp:Port` to `2525`, and read what arrives at http://localhost:5000.
 
 ### AI answers with Gemini
@@ -203,6 +220,29 @@ Use `X` or `GitHub` in place of `Google` for the others, then restart the server
 - Someone new names their company before their account is made. SimpleBooks doesn't ask X for email addresses, so people who sign up with X type theirs in as well.
 - On a live server, put its address in the callback URLs, and set the keys as environment variables such as `Authentication__Google__ClientId`.
 
+## Deploying to Render
+
+[`render.yaml`](render.yaml) describes SimpleBooks on [Render](https://render.com): one web service built from the [`Dockerfile`](Dockerfile), and its PostgreSQL database, both in Singapore. The image holds the server and the app's built pages, so both share one address and the sign-in cookie.
+
+1. Push the repository to GitHub. CI checks it, including that the image builds.
+2. In the Render Dashboard, choose **New > Blueprint**, connect GitHub, and pick the repository.
+3. Render asks for the secrets: the Gemini key, Stripe's keys and prices, and the email settings. Fill in what you have. A feature without its setting stays off, and you can add the setting later on the service's **Environment** page. If the form won't take an empty value, enter anything and delete it there afterwards.
+4. Apply. The web service costs $7 a month on `0.5c-512mb`, and the database $6 a month on `0.1c-256mb` plus $0.30 per GB of storage, as of December 2026. Render's free plans also work for trying it out, but a free web service sleeps when idle, and a free database is deleted after 30 days.
+5. Once it's deployed, open the address Render shows, such as `https://simplebooks.onrender.com`. The server creates the database's tables on its first start.
+
+After that:
+
+- Every push to `main` deploys once CI passes, and the server brings the database up to date as it starts.
+- For Stripe, add the webhook endpoint at `https://<your address>/api/billing/webhook`, as described in [Taking payments with Stripe](#taking-payments-with-stripe).
+- For Google, X or GitHub, add `https://<your address>/api/auth/callback/google`, `/x` or `/github` to each app, and set `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret` and so on.
+- For a domain of your own, add it to the service in Render, and set `App__Url` to it, such as `https://books.example.com`. Until then, links in emails use Render's address.
+
+What the deployment relies on:
+
+- The database is reachable only from your Render services, and the server reads Render's `postgres://` address for it.
+- The keys that sign cookies and invite and reset links are kept in the database, so a deploy or restart doesn't sign anyone out.
+- Render's traffic comes through Cloudflare, so the server takes each visitor's address from `CF-Connecting-IP`, which visitors can't fake, for the sign-in limits. It knows the request was https from `X-Forwarded-Proto`, so the cookie is only sent over https.
+
 ## Scripts
 
 Run these in `client/`.
@@ -220,7 +260,7 @@ Run these in `client/`.
 
 [`server/`](server) is an ASP.NET Core minimal API on .NET 10, keeping its data in PostgreSQL with Entity Framework Core. The app reads and saves everything through it. In development, Vite passes the app's requests for `/api` on to the server, so the sign-in cookie stays on the app's own address.
 
-In development the server creates the `simplebooks` database and brings it up to date with the migrations. It listens on http://localhost:5080, and http://localhost:5080/api/health answers `Healthy` while the database is reachable. To use another PostgreSQL server, set `ConnectionStrings__SimpleBooks` to its connection string. To try the endpoints in a browser, open the API docs at http://localhost:5080/scalar.
+Each time it starts, the server creates its database if it isn't there yet and brings it up to date with the migrations. In development it uses the `simplebooks` database and listens on http://localhost:5080, and http://localhost:5080/api/health answers `Healthy` while the database is reachable. To use another PostgreSQL server, set `ConnectionStrings__SimpleBooks` to its connection string. To try the endpoints in a browser, open the API docs at http://localhost:5080/scalar.
 
 | Endpoint | What it does |
 | --- | --- |
@@ -241,7 +281,10 @@ In development the server creates the `simplebooks` database and brings it up to
 | `PUT /api/staff/{id}/role` | Makes someone an admin or staff, for admins. A business always keeps at least one admin |
 | `DELETE /api/staff/{id}` | Removes someone from the team, for admins. You can't remove yourself |
 | `GET`, `PUT /api/business` | The business profile. Anyone in the business can read it, and an admin can change it |
-| `PUT /api/business/plan` | Changes the plan, for admins. Until Stripe is connected, it changes without a payment |
+| `PUT /api/business/plan` | Changes the plan without a payment, for admins. A guest's business can, to try the plans, and so can any business in development until Stripe is set up. Otherwise only the Free plan |
+| `POST /api/billing/checkout` | Opens Stripe Checkout for a paid plan, for admins. Gives back the page's address |
+| `POST /api/billing/portal` | Opens Stripe's billing page, to change or cancel a plan paid through Stripe, for admins |
+| `POST /api/billing/webhook` | Where Stripe says a subscription changed. The signature is checked, and the plan then follows the subscription |
 | `GET`, `POST /api/customers`<br>`PUT`, `DELETE /api/customers/{id}` | Customers, with what each still owes. Anyone can add one, and an admin can change or delete them |
 | The same for `/api/suppliers` and `/api/products` | Suppliers and products |
 | `GET`, `POST /api/invoices`<br>`GET`, `PUT`, `DELETE /api/invoices/{id}` | Invoices. Anyone can make one, and an admin can change or delete them |
@@ -255,7 +298,8 @@ In development the server creates the `simplebooks` database and brings it up to
 - Passwords are hashed by ASP.NET Core Identity and need at least 8 characters, with a capital letter, a small letter and a number. Five wrong passwords in a row lock the account for 5 minutes, and signing up, signing in, joining from an invite link and resetting a password are limited to 10 tries a minute from each IP address.
 - Signing in with Google, X or GitHub never takes over an account. If the email the provider shares already has one, the person is sent back to sign in with its password.
 - Invite links are signed by the server and work once, within 7 days. Reset links work once, within 2 hours. The new password ends a lockout, and signs the account out everywhere else within a minute.
-- Links in emails start with `App:Url`, never with the address a request names, which anyone can change to send someone's reset link to their own site.
+- Links in emails and back from Stripe start with `App:Url`, never with the address a request names, which anyone can change to send someone's reset link to their own site.
+- A plan paid through Stripe stays while Stripe retries a failed payment, and goes back to Free once the subscription is cancelled or never paid. An old subscription ending doesn't touch a newer one.
 - Emails go out in the language the app is showing. Guests' companies never send any, since anyone can be a guest, and a company can send 20 invite emails an hour and an account 5 reset emails, changed with `RateLimits:InviteEmailsPerHour` and `RateLimits:ResetEmailsPerHour`.
 - Signing in sets an HttpOnly cookie, which scripts on the page can't read. It's also SameSite=Lax, so another website can't make changes while you're signed in.
 - Every query on customers, suppliers, products, invoices and payments is limited to the signed-in user's business by an EF Core query filter, so one business never sees another's data, even if an endpoint forgets to check.
@@ -273,7 +317,7 @@ Run `dotnet test` in `server/` for the server's tests. They use the same Postgre
 
 ## Tests
 
-[GitHub Actions](.github/workflows/ci.yml) runs the client's linter, tests and production build, and builds and tests the server against PostgreSQL, on every push and pull request.
+[GitHub Actions](.github/workflows/ci.yml) runs the client's linter, tests and production build, builds and tests the server against PostgreSQL, and builds the Docker image that Render deploys, on every push and pull request.
 
 The unit tests cover the logic where a mistake costs money or loses data:
 
@@ -294,6 +338,7 @@ The UI tests in [`client/src/test`](client/src/test) render the whole app with [
 - [`staff.test.jsx`](client/src/test/staff.test.jsx): adding staff with a password or an invite link, emailing the link and sending it on WhatsApp, guests who can't email it, joining with it, removing someone, and a link that has expired
 - [`passwordReset.test.jsx`](client/src/test/passwordReset.test.jsx): asking for a reset link without finding out whether the account exists, choosing a new password from the link, and a link that no longer works
 - [`assistant.test.jsx`](client/src/test/assistant.test.jsx): answers from Gemini, the app's own rules with a note once the day's AI answers are used up and without one on a server with no key, and Gemini's insights on the dashboard
+- [`pricing.test.jsx`](client/src/test/pricing.test.jsx): a guest trying a plan without paying, Stripe Checkout for a business of your own, the plan showing once Stripe confirms the payment, and a server without payments
 - [`invoices.test.jsx`](client/src/test/invoices.test.jsx): the new invoice form's checks, GST and stock; recording part and full payments; staff seeing payments but not changing them
 - [`language.test.jsx`](client/src/test/language.test.jsx): switching to Hindi and back, and no missing Hindi translation on any page or in the main dialogs
 
@@ -308,6 +353,8 @@ The server tests in [`server/SimpleBooks.Api.Tests`](server/SimpleBooks.Api.Test
 - [`ExternalLoginTests.cs`](server/SimpleBooks.Api.Tests/ExternalLoginTests.cs): signing in with Google, X or GitHub. Someone new names their company, someone coming back goes straight in, an account isn't taken over through its email, an email is asked for when the provider doesn't share one, and cancelling at the provider ends back on the sign-in page
 - [`StaffTests.cs`](server/SimpleBooks.Api.Tests/StaffTests.cs): admins add, invite and remove people and staff can't, an invite link works once, invite emails come from the admin and again on request but never from a guest's company, the hourly limit, the last admin can't step down, you can't remove yourself, and people in other businesses are out of reach
 - [`PasswordResetTests.cs`](server/SimpleBooks.Api.Tests/PasswordResetTests.cs): a reset link that works once, the same answer for an email without an account, ending a lockout, no emails to guests, emails in Hindi, the hourly limit, and saying so when emails are off or can't be sent
+- [`BillingTests.cs`](server/SimpleBooks.Api.Tests/BillingTests.cs), against a stand-in for Stripe: buying a plan through Checkout, which starts when Stripe's signed webhook says so, refusing a webhook Stripe didn't sign, cancelling back to Free while an old subscription ending changes nothing, Stripe's billing page, and who can switch plans without paying
+- [`ProductionTests.cs`](server/SimpleBooks.Api.Tests/ProductionTests.cs): the database given as a `postgres://` address, the signing keys kept in the database, unknown API addresses, and behind Render's proxy, a sign-in limit for each visitor and a cookie sent only over https
 - [`AssistantTests.cs`](server/SimpleBooks.Api.Tests/AssistantTests.cs), against a stand-in for Gemini: answers from the company's own exact figures and nobody else's, the chat so far, Hindi, staff asking, insights kept until the figures change, the daily limits, asking a busy Gemini again, and saying so when there's no key or Gemini fails
 - [`TenantTests.cs`](server/SimpleBooks.Api.Tests/TenantTests.cs): queries only see the signed-in user's business, and nothing when nobody is signed in
 - [`RateLimitTests.cs`](server/SimpleBooks.Api.Tests/RateLimitTests.cs): sign-in attempts are limited per minute
@@ -328,7 +375,7 @@ client/                    The React app
   src/api/                 Talking to the server, and its records in the app's shapes
   src/context/             The signed-in user, the business's data, the theme and the language
   src/routes/              Route guards and layouts
-  src/utilities/           GST, payments, amounts in words, CSV, forecast, insights and Stripe, with their tests
+  src/utilities/           GST, payments, amounts in words, CSV, forecast and insights, with their tests
   src/schemas/             Yup validation for the forms
   src/i18n/                The Hindi translations and t(), which picks the language
   src/test/                UI tests and their setup
@@ -340,12 +387,15 @@ server/                    The ASP.NET Core API
     Auth/                  Signing up and in, Google, X and GitHub, invite and reset links, guests, and who can do what
     Emails/                Sending emails by SMTP or to the outbox, their hourly limits, and their words in English and Hindi
     Assistant/             Gemini: the figures it's given, the assistant and insights endpoints, and the daily limits
+    Billing/               Paid plans through Stripe: Checkout, the billing page and the webhook
     Invoices/              Invoices and payments: numbers, GST and stock
     Customers/ Suppliers/ Products/ Businesses/ Imports/ Staff/
                            The other endpoints, a folder each
-    Common/                The field checks with the app's messages, the app's address and its language
+    Common/                The field checks with the app's messages, the app's address and language, and serving the built app
   SimpleBooks.Api.Tests/   xUnit tests, some against a real PostgreSQL database
 docs/screenshots/          Images used in this README
+Dockerfile                 The image Render runs: the server, with the app's built pages
+render.yaml                The Render Blueprint: the web service and its database
 ```
 
 ## Author

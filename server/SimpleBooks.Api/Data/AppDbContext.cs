@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -6,8 +7,11 @@ using SimpleBooks.Api.Domain;
 namespace SimpleBooks.Api.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentBusiness? currentBusiness = null)
-    : IdentityUserContext<User, Guid>(options)
+    : IdentityUserContext<User, Guid>(options), IDataProtectionKeyContext
 {
+    // The keys that sign cookies and links, kept here so a restart or a new deploy doesn't end them
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
     public DbSet<Business> Businesses => Set<Business>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
@@ -44,6 +48,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentBusine
             business.HasMany(b => b.Suppliers).WithOne().HasForeignKey(s => s.BusinessId);
             business.HasMany(b => b.Products).WithOne().HasForeignKey(p => p.BusinessId);
             business.HasMany(b => b.Invoices).WithOne().HasForeignKey(i => i.BusinessId);
+            business.HasIndex(b => b.StripeCustomerId).IsUnique();
         });
 
         modelBuilder.Entity<Customer>().HasQueryFilter(c => c.BusinessId == CurrentBusinessId);

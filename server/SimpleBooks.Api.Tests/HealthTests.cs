@@ -24,9 +24,9 @@ public class HealthTests(TestDatabase database) : IClassFixture<TestDatabase>
     public async Task HealthCheck_ReturnsUnhealthy_WhenTheDatabaseIsDown()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        // Production, because the start-up migration in Development would fail first
+        // Without the start-up migration, which would fail first
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
-            .UseEnvironment("Production")
+            .UseSetting("Database:MigrateOnStart", "false")
             .UseSetting("ConnectionStrings:SimpleBooks", "Host=localhost;Port=1;Username=postgres;Password=postgres"));
         var client = factory.CreateClient();
 

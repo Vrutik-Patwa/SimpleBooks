@@ -59,3 +59,12 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build -warnaserror
       - run: dotnet test --no-build
+
+  image:
+    name: Docker image - build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # The image Render deploys, so a change that breaks it fails here first
+      - run: docker build --tag simplebooks .

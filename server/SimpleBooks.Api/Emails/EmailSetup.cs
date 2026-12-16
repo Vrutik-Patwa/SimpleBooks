@@ -1,5 +1,4 @@
 using MimeKit;
-using SimpleBooks.Api.Common;
 
 namespace SimpleBooks.Api.Emails;
 
@@ -11,19 +10,12 @@ public static class EmailSetup
     public static void AddEmails(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         var smtp = !string.IsNullOrEmpty(configuration["Email:Smtp:Host"]);
-        var canSend = smtp || environment.IsDevelopment();
 
         services.AddOptions<EmailSettings>()
             .Bind(configuration.GetSection("Email"))
             .Validate(
                 settings => !smtp || (settings.From is not null && MailboxAddress.TryParse(settings.From, out _)),
                 "Set Email__From to the address emails come from, such as \"SimpleBooks <no-reply@example.com>\".")
-            .ValidateOnStart();
-        services.AddOptions<AppSettings>()
-            .Bind(configuration.GetSection("App"))
-            .Validate(
-                app => !canSend || app.HasUrl,
-                "Set App__Url to the address people open SimpleBooks at, such as https://books.example.com. Links in emails go there.")
             .ValidateOnStart();
 
         if (smtp)

@@ -114,12 +114,18 @@ describe("converting records", () => {
   });
 
   it("reads a free plan and a paid one", () => {
-    expect(toSubscription({ plan: "free", planPeriod: null })).toEqual({ plan: "free" });
-    expect(toSubscription({ plan: "pro", planPeriod: "yearly", planSince: "2026-12-01", planVia: "demo" })).toEqual({
+    expect(toSubscription({ plan: "free", planPeriod: null, billing: "stripe" })).toEqual({
+      plan: "free",
+      billing: "stripe",
+    });
+    expect(
+      toSubscription({ plan: "pro", planPeriod: "yearly", planSince: "2026-12-01", planVia: "demo", billing: "demo" }),
+    ).toEqual({
       plan: "pro",
       period: "yearly",
       since: "2026-12-01",
       via: "demo",
+      billing: "demo",
     });
   });
 });

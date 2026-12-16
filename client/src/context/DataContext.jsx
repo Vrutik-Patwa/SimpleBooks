@@ -159,6 +159,13 @@ export const DataProvider = ({ children }) => {
       return (d) => ({ ...d, subscription: saved });
     });
 
+  // After paying on Stripe, the plan changes once Stripe tells the server. Problems are thrown.
+  const refreshSubscription = useCallback(async () => {
+    const subscription = await api.subscription();
+    setData((d) => ({ ...d, subscription }));
+    return subscription;
+  }, []);
+
   const setStaffRole = (id, role) =>
     run(async () => {
       await api.setStaffRole(id, role);
@@ -226,6 +233,7 @@ export const DataProvider = ({ children }) => {
     removePayment,
     saveProfile,
     setSubscription,
+    refreshSubscription,
     setStaffRole,
     addStaff,
     newInviteLink: api.newInvite,

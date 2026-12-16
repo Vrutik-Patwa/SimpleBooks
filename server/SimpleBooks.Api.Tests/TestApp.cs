@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using SimpleBooks.Api.Assistant;
 using SimpleBooks.Api.Auth;
+using SimpleBooks.Api.Billing;
 using SimpleBooks.Api.Emails;
 
 namespace SimpleBooks.Api.Tests;
@@ -39,6 +40,8 @@ public sealed class TestApp : IAsyncLifetime
             .UseSetting("App:Url", "http://app.test")
             // A Gemini key set up for running the app would otherwise reach Google, so the stand-in gets its own
             .UseSetting("Gemini:ApiKey", "test-key")
+            // Stripe is off unless a test sets it up, and then answered by a stand-in
+            .UseSetting("Stripe:SecretKey", "")
             .ConfigureTestServices(services =>
             {
                 services
@@ -46,6 +49,7 @@ public sealed class TestApp : IAsyncLifetime
                     .AddScheme<AuthenticationSchemeOptions, FakeProviderHandler>(GoogleDefaults.AuthenticationScheme, _ => { });
                 services.AddSingleton<IMailer>(Mailer);
                 services.AddHttpClient<GeminiClient>().ConfigurePrimaryHttpMessageHandler(() => Gemini);
+                services.AddHttpClient(BillingEndpoints.ViaStripe).ConfigurePrimaryHttpMessageHandler(() => new FakeStripe());
             }));
     }
 

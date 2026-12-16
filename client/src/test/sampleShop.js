@@ -85,7 +85,7 @@ export const sampleShop = () => ({
     state: "Maharashtra",
     upiId: "shreeoffice@example",
   },
-  subscription: { plan: "free" },
+  subscription: { plan: "free", billing: "demo" },
   staff: [
     { id: "guest-admin", name: "Guest Admin", email: "guest-admin@simplebooks.invalid", role: "admin", joined: false },
     { id: "u2", name: "Priya Nair", email: "priya@example.com", role: "staff", joined: false },

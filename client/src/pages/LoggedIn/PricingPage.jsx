@@ -3,18 +3,12 @@ import { useSearchParams } from "react-router-dom";
 import { CheckIcon } from "@heroicons/react/24/outline";
 import AppLayout, { muted, panel } from "../../Components/AppLayout";
 import Modal from "../../Components/Modal";
+import { api } from "../../api";
 import { today, useData } from "../../context/DataContext";
 import { t } from "../../i18n";
-import { useSession } from "../../context/SessionContext";
 import { formatDate } from "../../utilities/formatDate";
+import { leaveFor } from "../../utilities/leave";
 import { PLANS, planById, priceText } from "../../utilities/plans";
-import {
-  billingPortal,
-  finishCheckout,
-  goToCheckout,
-  paymentLink,
-  stripeConnected,
-} from "../../utilities/stripe";
 
 const PERIODS = ["monthly", "yearly"];
 
@@ -28,110 +22,82 @@ const pricePer = (plan, period) =>
     : t("{price} a month", { price: priceText(plan, period) });
 
 const primary =
-  "rounded-lg bg-indigo-600 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-indigo-700";
+  "rounded-lg bg-indigo-600 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60";
 const secondary =
-  "rounded-lg border border-slate-200 px-4 py-2 text-center text-sm font-medium hover:border-indigo-500 dark:border-slate-700";
+  "rounded-lg border border-slate-200 px-4 py-2 text-center text-sm font-medium hover:border-indigo-500 disabled:opacity-60 dark:border-slate-700";
 
-const ChangePlan = ({
-  plan,
-  label,
-  period,
-  current,
-  currentPeriod,
-  viaStripe,
-  onCheckout,
-  onSwitch,
-  onClose,
-}) => {
-  const link = plan.id !== "free" && paymentLink(plan.id, period);
-
-  return (
-    <Modal title={label} onClose={onClose}>
-      <div className="space-y-3 text-sm">
-        <p>
-          {plan.id === "free"
-            ? t("Your plan changes to Free straight away.")
-            : t("{plan} costs {price}.", {
-                plan: plan.name,
-                price: pricePer(plan, period),
-              })}
-        </p>
-        {viaStripe && (
-          <p className="rounded-lg bg-amber-100 px-3 py-2 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-            {t("You pay for {plan} {period} through Stripe.", {
-              plan: current.name,
-              period: periodWord(currentPeriod),
-            })}{" "}
-            {link
-              ? t(
-                  "Paying for {plan} {period} starts a new subscription, so cancel the old one in Stripe billing afterwards.",
-                  { plan: plan.name, period: periodWord(period) },
-                )
-              : t("Cancel it in Stripe billing too, or Stripe will keep charging you.")}
-          </p>
-        )}
-        {!link && plan.id !== "free" && (
-          <p className={muted}>
-            {t(
-              "Stripe isn't set up for this plan yet, so this switches it without taking a payment.",
-            )}
-          </p>
-        )}
-      </div>
-      <div className="mt-6 flex flex-wrap justify-end gap-3">
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-lg px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
-        >
-          {t("Cancel")}
-        </button>
-        {viaStripe && billingPortal && (
-          <a href={billingPortal} target="_blank" rel="noreferrer" className={secondary}>
-            {t("Open Stripe billing")}
-          </a>
-        )}
-        <button type="button" onClick={link ? onCheckout : onSwitch} className={primary}>
-          {link ? t("Continue to Stripe") : label}
-        </button>
-      </div>
-    </Modal>
-  );
-};
+// Switching without a payment, as a guest trying the plans does
+const ChangePlan = ({ plan, label, period, onSwitch, onClose }) => (
+  <Modal title={label} onClose={onClose}>
+    <div className="space-y-3 text-sm">
+      <p>
+        {plan.id === "free"
+          ? t("Your plan changes to Free straight away.")
+          : t("{plan} costs {price}.", { plan: plan.name, price: pricePer(plan, period) })}
+      </p>
+      {plan.id !== "free" && <p className={muted}>{t("This switches the plan without taking a payment.")}</p>}
+    </div>
+    <div className="mt-6 flex flex-wrap justify-end gap-3">
+      <button
+        type="button"
+        onClick={onClose}
+        className="rounded-lg px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+      >
+        {t("Cancel")}
+      </button>
+      <button type="button" onClick={onSwitch} className={primary}>
+        {label}
+      </button>
+    </div>
+  </Modal>
+);
 
 const PricingPage = () => {
-  const { subscription, setSubscription, profile } = useData();
-  const { user } = useSession();
+  const { subscription, setSubscription, refreshSubscription } = useData();
   const [searchParams, setSearchParams] = useSearchParams();
   const [period, setPeriod] = useState(subscription.period ?? "monthly");
   const [choice, setChoice] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [leaving, setLeaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const current = planById(subscription.plan);
   const currentPeriod = subscription.period ?? "monthly";
   const viaStripe = current.id !== "free" && subscription.via === "stripe";
 
-  // Stripe's payment links come back to /pricing?checkout=success
+  // Stripe's checkout comes back to /pricing?checkout=success
   useEffect(() => {
     if (searchParams.get("checkout") !== "success") return;
-    const paid = finishCheckout();
-    if (paid) {
-      setSubscription({
-        plan: paid.plan,
-        period: paid.period,
-        since: today(),
-        via: "stripe",
-      });
-      setPeriod(paid.period);
-      setNotice({
-        text: t("Payment received. You're on {plan}, billed {period}.", {
-          plan: planById(paid.plan).name,
-          period: periodWord(paid.period),
-        }),
-      });
-    }
     setSearchParams({}, { replace: true });
-  }, [searchParams, setSearchParams, setSubscription]);
+    setConfirming(true);
+  }, [searchParams, setSearchParams]);
+
+  // The plan changes when Stripe tells the server, usually within seconds
+  useEffect(() => {
+    if (!confirming) return undefined;
+    setNotice({ text: t("Payment received. Your plan changes as soon as Stripe confirms it.") });
+    let tries = 0;
+    const timer = setInterval(async () => {
+      tries += 1;
+      const latest = await refreshSubscription().catch(() => null);
+      if (latest?.via === "stripe") {
+        clearInterval(timer);
+        setConfirming(false);
+        setPeriod(latest.period);
+        setNotice({
+          text: t("Payment received. You're on {plan}, billed {period}.", {
+            plan: planById(latest.plan).name,
+            period: periodWord(latest.period),
+          }),
+        });
+      } else if (tries >= 15) {
+        clearInterval(timer);
+        setConfirming(false);
+        setNotice({ text: t("Stripe hasn't confirmed the payment yet. Reload this page in a minute.") });
+      }
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [confirming, refreshSubscription]);
 
   const isCurrent = (plan) =>
     plan.id === current.id && (plan.id === "free" || period === currentPeriod);
@@ -144,31 +110,15 @@ const PricingPage = () => {
       : t("Downgrade to {plan}", { plan: plan.name });
   };
 
-  const checkout = (plan) => {
-    try {
-      goToCheckout({
-        plan: plan.id,
-        period,
-        email: (!user?.guest && user?.email) || profile.email,
-      });
-    } catch {
-      setChoice(null);
-      setNotice({
-        error: true,
-        text: t("The Stripe link for {plan} isn't a valid web address.", {
-          plan: plan.name,
-        }),
-      });
-    }
-  };
-
-  // Straight to Stripe, unless there's something to confirm first
-  const choose = (plan) => {
+  // To Stripe's checkout or billing page, which the server opens for this business
+  const toStripe = async (page) => {
     setNotice(null);
-    if (plan.id !== "free" && paymentLink(plan.id, period) && !viaStripe) {
-      checkout(plan);
-    } else {
-      setChoice(plan);
+    setLeaving(true);
+    try {
+      leaveFor((await page()).url);
+    } catch (problem) {
+      setLeaving(false);
+      setNotice({ error: true, text: problem.message });
     }
   };
 
@@ -190,6 +140,20 @@ const PricingPage = () => {
     setChoice(null);
   };
 
+  // A plan paid through Stripe is changed or cancelled on Stripe's billing page
+  const choose = (plan) => {
+    setNotice(null);
+    if (subscription.billing === "stripe") {
+      if (viaStripe) toStripe(api.billingPortal);
+      else if (plan.id === "free") switchHere(plan);
+      else toStripe(() => api.checkout(plan.id, period));
+    } else if (subscription.billing === "off" && plan.id !== "free") {
+      setNotice({ error: true, text: t("Paid plans aren't available yet.") });
+    } else {
+      setChoice(plan);
+    }
+  };
+
   const status =
     current.id === "free"
       ? t("Free forever. Upgrade when you need more.")
@@ -198,6 +162,12 @@ const PricingPage = () => {
         : t("Switched on {date} without a payment", {
             date: formatDate(subscription.since),
           });
+
+  const footnote = {
+    stripe: t("Payments are handled by Stripe. You'll come back here once you've paid."),
+    demo: t("Changing plans here doesn't take a payment, so you can try each one."),
+    off: t("Paid plans aren't available yet."),
+  }[subscription.billing];
 
   return (
     <AppLayout title={t("Pricing")} subtitle={t("Your plan, and what each plan includes")}>
@@ -230,10 +200,15 @@ const PricingPage = () => {
           </p>
           <p className={`mt-1 text-sm ${muted}`}>{status}</p>
         </div>
-        {viaStripe && billingPortal && (
-          <a href={billingPortal} target="_blank" rel="noreferrer" className={secondary}>
+        {viaStripe && (
+          <button
+            type="button"
+            disabled={leaving}
+            onClick={() => toStripe(api.billingPortal)}
+            className={secondary}
+          >
             {t("Manage billing on Stripe")}
-          </a>
+          </button>
         )}
       </section>
 
@@ -309,6 +284,7 @@ const PricingPage = () => {
             ) : (
               <button
                 type="button"
+                disabled={leaving}
                 onClick={() => choose(plan)}
                 className={`mt-6 ${plan.popular ? primary : secondary}`}
               >
@@ -319,21 +295,13 @@ const PricingPage = () => {
         ))}
       </div>
 
-      <p className={`text-sm ${muted}`}>
-        {stripeConnected
-          ? t("Payments are handled by Stripe. You'll come back here once you've paid.")
-          : t("Stripe isn't connected yet, so changing plans here doesn't take a payment.")}
-      </p>
+      {footnote && <p className={`text-sm ${muted}`}>{footnote}</p>}
 
       {choice && (
         <ChangePlan
           plan={choice}
           label={label(choice)}
           period={period}
-          current={current}
-          currentPeriod={currentPeriod}
-          viaStripe={viaStripe}
-          onCheckout={() => checkout(choice)}
           onSwitch={() => switchHere(choice)}
           onClose={() => setChoice(null)}
         />

@@ -110,6 +110,15 @@ export const api = {
     return convert.toSubscription(await request("PUT", "/business/plan", { plan, period }));
   },
 
+  async subscription() {
+    return convert.toSubscription(await request("GET", "/business"));
+  },
+
+  // Stripe's pages for the signed-in business: checkout to buy a plan, and billing to change or
+  // cancel one. Each gives back { url }.
+  checkout: (plan, period) => request("POST", "/billing/checkout", { plan, period }),
+  billingPortal: () => request("POST", "/billing/portal"),
+
   setStaffRole: (id, role) => request("PUT", `/staff/${id}/role`, { role }),
 
   // type: "customers", "suppliers", "products" or "invoices"

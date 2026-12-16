@@ -38,6 +38,13 @@ const translated = () => ({
   "Couldn't send the email. Try again in a few minutes.": t(
     "Couldn't send the email. Try again in a few minutes.",
   ),
+  "You already pay through Stripe. Change or cancel your plan in Stripe billing.": t(
+    "You already pay through Stripe. Change or cancel your plan in Stripe billing.",
+  ),
+  "Payments aren't set up on this server yet.": t("Payments aren't set up on this server yet."),
+  "Stripe isn't answering right now. Try again in a minute.": t(
+    "Stripe isn't answering right now. Try again in a minute.",
+  ),
 });
 
 const say = (message) => translated()[message] ?? message;

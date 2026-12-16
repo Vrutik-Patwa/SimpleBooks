@@ -43,6 +43,13 @@ public class Business
     [MaxLength(10)]
     public string? PlanVia { get; set; }
 
+    // Stripe's ids for the business as a customer, and for the subscription it pays through
+    [MaxLength(100)]
+    public string? StripeCustomerId { get; set; }
+
+    [MaxLength(100)]
+    public string? StripeSubscriptionId { get; set; }
+
     // Set for a guest's copy of the sample shop, which is deleted after this time
     public DateTimeOffset? GuestUntil { get; set; }
 

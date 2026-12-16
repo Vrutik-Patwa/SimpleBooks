@@ -144,10 +144,14 @@ export const fromProfile = (p) => ({
   upiId: p.upiId,
 });
 
-export const toSubscription = (b) =>
-  b.plan === "free"
+// billing: "stripe" when paid plans are bought through Stripe, "demo" when they switch without a
+// payment, as for guests, and "off" when they can't be had yet
+export const toSubscription = (b) => ({
+  ...(b.plan === "free"
     ? { plan: "free" }
-    : { plan: b.plan, period: b.planPeriod, since: b.planSince, via: b.planVia };
+    : { plan: b.plan, period: b.planPeriod, since: b.planSince, via: b.planVia }),
+  billing: b.billing,
+});
 
 // A backup from before SimpleBooks had a server, or what that version saved in this browser,
 // in the shape the server restores. Records get new ids, and invoices keep pointing at theirs.

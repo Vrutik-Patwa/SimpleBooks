@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SimpleBooks.Api.Auth;
+using SimpleBooks.Api.Billing;
 using SimpleBooks.Api.Common;
 using SimpleBooks.Api.Customers;
 using SimpleBooks.Api.Data;
@@ -24,7 +25,8 @@ public record BusinessDto(
     string? PlanPeriod,
     DateOnly? PlanSince,
     string? PlanVia,
-    DateTimeOffset? GuestUntil);
+    DateTimeOffset? GuestUntil,
+    string Billing);
 
 public record ProfileInput(
     string? Name,
@@ -65,16 +67,18 @@ public static class BusinessEndpoints
     private static Task<Business> CurrentAsync(AppDbContext db, ICurrentBusiness current, CancellationToken cancellationToken) =>
         db.Businesses.SingleAsync(b => b.Id == current.Id, cancellationToken);
 
-    private static BusinessDto ToDto(Business b) =>
+    private static BusinessDto ToDto(Business b, BillingModes billing) =>
         new(b.Id, b.Name, b.Address, b.Phone, b.Email, b.Gstin, b.State, b.UpiId,
-            b.Plan, b.PlanPeriod, b.PlanSince, b.PlanVia, b.GuestUntil);
+            b.Plan, b.PlanPeriod, b.PlanSince, b.PlanVia, b.GuestUntil, billing.For(b));
 
-    private static async Task<Ok<BusinessDto>> Get(AppDbContext db, ICurrentBusiness current, CancellationToken cancellationToken) =>
-        TypedResults.Ok(ToDto(await CurrentAsync(db, current, cancellationToken)));
+    private static async Task<Ok<BusinessDto>> Get(
+        AppDbContext db, ICurrentBusiness current, BillingModes billing, CancellationToken cancellationToken) =>
+        TypedResults.Ok(ToDto(await CurrentAsync(db, current, cancellationToken), billing));
 
     // The same rules as the app's Profile page
     private static async Task<Results<Ok<BusinessDto>, ValidationProblem>> UpdateProfile(
-        ProfileInput input, AppDbContext db, ICurrentBusiness current, CancellationToken cancellationToken)
+        ProfileInput input, AppDbContext db, ICurrentBusiness current, BillingModes billing,
+        CancellationToken cancellationToken)
     {
         var business = await CurrentAsync(db, current, cancellationToken);
         var check = new Validation();
@@ -95,12 +99,14 @@ public static class BusinessEndpoints
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        return TypedResults.Ok(ToDto(business));
+        return TypedResults.Ok(ToDto(business, billing));
     }
 
-    // Until Stripe is connected, a plan changes without a payment, as in the app's demo mode
-    private static async Task<Results<Ok<BusinessDto>, ValidationProblem>> ChangePlan(
-        PlanInput input, AppDbContext db, ICurrentBusiness current, TimeProvider clock,
+    // Switching without a payment, which a guest's business can always do, to try the plans, and
+    // development can until Stripe is set up. Otherwise paid plans are bought through Stripe, and
+    // one paid through Stripe is changed or cancelled there.
+    private static async Task<Results<Ok<BusinessDto>, ValidationProblem, ProblemHttpResult>> ChangePlan(
+        PlanInput input, AppDbContext db, ICurrentBusiness current, BillingModes billing, TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var check = new Validation();
@@ -119,18 +125,37 @@ public static class BusinessEndpoints
 
         var business = await CurrentAsync(db, current, cancellationToken);
         var free = input.Plan == Plans.Free;
+        var mode = billing.For(business);
+        if (business.PlanVia == BillingEndpoints.ViaStripe)
+        {
+            return TypedResults.Problem(
+                detail: "Your plan is paid through Stripe, so change or cancel it in Stripe billing.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+        if (!free && mode == BillingEndpoints.ViaStripe)
+        {
+            return TypedResults.Problem(
+                detail: "Paid plans are bought through Stripe checkout.", statusCode: StatusCodes.Status400BadRequest);
+        }
+        if (!free && mode != BillingModes.Demo)
+        {
+            return TypedResults.Problem(
+                detail: "Payments aren't set up on this server yet.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
         business.Plan = input.Plan!;
         business.PlanPeriod = free ? null : input.Period;
         business.PlanSince = free ? null : IndiaTime.Today(clock);
-        business.PlanVia = free ? null : "demo";
+        business.PlanVia = free ? null : BillingModes.Demo;
         await db.SaveChangesAsync(cancellationToken);
-        return TypedResults.Ok(ToDto(business));
+        return TypedResults.Ok(ToDto(business, billing));
     }
 
     private static async Task<Ok<BackupDto>> Backup(
-        AppDbContext db, ICurrentBusiness current, TimeProvider clock, CancellationToken cancellationToken) =>
+        AppDbContext db, ICurrentBusiness current, BillingModes billing, TimeProvider clock,
+        CancellationToken cancellationToken) =>
         TypedResults.Ok(new BackupDto(
-            ToDto(await CurrentAsync(db, current, cancellationToken)),
+            ToDto(await CurrentAsync(db, current, cancellationToken), billing),
             await CustomerEndpoints.AllAsync(db, cancellationToken),
             await SupplierEndpoints.AllAsync(db, cancellationToken),
             await ProductEndpoints.AllAsync(db, cancellationToken),

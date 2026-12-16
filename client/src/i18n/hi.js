@@ -530,21 +530,24 @@ const hi = {
   "Your plan, and what each plan includes": "आपका प्लान, और हर प्लान में क्या मिलता है",
   "Your plan changes to Free straight away.": "आपका प्लान तुरंत फ़्री हो जाएगा।",
   "{plan} costs {price}.": "{plan} की कीमत {price} है।",
-  "You pay for {plan} {period} through Stripe.": "आप {plan} का {period} भुगतान Stripe से करते हैं।",
-  "Paying for {plan} {period} starts a new subscription, so cancel the old one in Stripe billing afterwards.":
-    "{plan} का {period} भुगतान करने से नई सदस्यता शुरू होगी, इसलिए बाद में Stripe बिलिंग में पुरानी सदस्यता रद्द कर दें।",
-  "Cancel it in Stripe billing too, or Stripe will keep charging you.":
-    "इसे Stripe बिलिंग में भी रद्द करें, वरना Stripe पैसे काटता रहेगा।",
-  "Stripe isn't set up for this plan yet, so this switches it without taking a payment.":
-    "इस प्लान के लिए Stripe अभी सेट नहीं है, इसलिए प्लान बिना भुगतान के बदल जाएगा।",
-  "Open Stripe billing": "Stripe बिलिंग खोलें",
-  "Continue to Stripe": "Stripe पर आगे बढ़ें",
+  "This switches the plan without taking a payment.": "इससे प्लान बिना भुगतान के बदल जाएगा।",
+  "Payment received. Your plan changes as soon as Stripe confirms it.":
+    "भुगतान मिल गया। Stripe की पुष्टि होते ही आपका प्लान बदल जाएगा।",
+  "Stripe hasn't confirmed the payment yet. Reload this page in a minute.":
+    "Stripe ने अभी भुगतान की पुष्टि नहीं की है। एक मिनट बाद यह पेज फिर से खोलें।",
+  "Paid plans aren't available yet.": "पेड प्लान अभी उपलब्ध नहीं हैं।",
+  "Changing plans here doesn't take a payment, so you can try each one.":
+    "यहाँ प्लान बदलने पर भुगतान नहीं लिया जाता, इसलिए आप हर प्लान आज़मा सकते हैं।",
+  "You already pay through Stripe. Change or cancel your plan in Stripe billing.":
+    "आप पहले से Stripe से भुगतान करते हैं। अपना प्लान Stripe बिलिंग में बदलें या रद्द करें।",
+  "Payments aren't set up on this server yet.": "इस सर्वर पर भुगतान अभी सेट नहीं है।",
+  "Stripe isn't answering right now. Try again in a minute.":
+    "Stripe अभी जवाब नहीं दे रहा है। एक मिनट बाद फिर से कोशिश करें।",
   "Payment received. You're on {plan}, billed {period}.":
     "भुगतान मिल गया। अब आप {plan} पर हैं, बिलिंग {period} होगी।",
   "Switch to {period} billing": "{period} बिलिंग पर जाएँ",
   "Upgrade to {plan}": "{plan} पर अपग्रेड करें",
   "Downgrade to {plan}": "{plan} पर डाउनग्रेड करें",
-  "The Stripe link for {plan} isn't a valid web address.": "{plan} का Stripe लिंक सही वेब पता नहीं है।",
   "You're on Free now.": "अब आप फ़्री प्लान पर हैं।",
   "You're on {plan}, billed {period}.": "अब आप {plan} पर हैं, बिलिंग {period} होगी।",
   "Free forever. Upgrade when you need more.": "हमेशा फ़्री। ज़्यादा ज़रूरत हो तब अपग्रेड करें।",
@@ -556,8 +559,6 @@ const hi = {
   "Yearly billing gets you 2 months free.": "सालाना बिलिंग पर 2 महीने मुफ़्त।",
   "Payments are handled by Stripe. You'll come back here once you've paid.":
     "भुगतान Stripe संभालता है। भुगतान के बाद आप यहीं वापस आ जाएँगे।",
-  "Stripe isn't connected yet, so changing plans here doesn't take a payment.":
-    "Stripe अभी जुड़ा नहीं है, इसलिए यहाँ प्लान बदलने पर भुगतान नहीं लिया जाता।",
   "Simple pricing": "आसान प्लान",
   "Start free and upgrade when you need more.": "मुफ़्त में शुरू करें और ज़रूरत पड़ने पर अपग्रेड करें।",
   "Bill yearly (2 months free)": "सालाना बिलिंग (2 महीने मुफ़्त)",
